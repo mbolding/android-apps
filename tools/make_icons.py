@@ -73,6 +73,14 @@ ICONS["PixelSoma"] = [
     fill(circle(39, 69, 5), RED),
 ]
 
+# PixelAir: overlapping channel humps like its Wi-Fi chart; this phone's network in red.
+ICONS["PixelAir"] = [
+    stroke("M31,73 H77", INK, 2.2, "round"),
+    stroke("M31,73 L37,47 L53,47 L59,73", MUTED, 3.2, "round", 0.55),
+    stroke("M44,73 L50,35 L66,35 L72,73", INK, 3.2, "round"),
+    stroke("M59,73 L63,57 L73,57 L77,73", RED, 3.2, "round"),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
