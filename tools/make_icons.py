@@ -65,6 +65,14 @@ ICONS["PixelLog"] = [
     fill(circle(72, 53, 2.6), RED),
 ]
 
+# PixelSoma: a red source with three radio arcs spreading up and to the right.
+ICONS["PixelSoma"] = [
+    stroke("M39,57 A12,12 0 0 1 51,69", INK, 4.2, "round"),
+    stroke("M39,46 A23,23 0 0 1 62,69", INK, 4.2, "round", 0.75),
+    stroke("M39,35 A34,34 0 0 1 73,69", INK, 4.2, "round", 0.5),
+    fill(circle(39, 69, 5), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
