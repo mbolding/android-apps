@@ -9,3 +9,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 ## Building
 
 Open an app's folder in Android Studio (File > Open), let Gradle sync, plug in the phone with USB debugging on, and press Run. Each app's README has the details.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
