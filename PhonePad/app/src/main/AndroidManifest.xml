@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Act as a Bluetooth keyboard (HID device) and talk to paired computers -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Make the phone discoverable so a computer can pair with it -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
+
+    <application
+        android:label="PhonePad"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- configChanges keeps the Bluetooth link up when the system theme flips -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
