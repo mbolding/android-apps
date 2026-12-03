@@ -1,0 +1,125 @@
+"""Generate Android adaptive-icon vectors (foreground + monochrome) and SVG previews
+from one shape list per app. 108 x 108 viewport; the safe zone is a 33-unit radius
+around (54, 54)."""
+import os, sys
+
+INK, RED, MUTED, PAPER = "#111111", "#C21F1F", "#77756C", "#FFFFF8"
+
+def circle(cx, cy, r):
+    return f"M{cx - r},{cy} a{r},{r} 0 1,0 {2 * r},0 a{r},{r} 0 1,0 {-2 * r},0 z"
+
+def rect(x, y, w, h):
+    return f"M{x},{y} h{w} v{h} h{-w} z"
+
+def rrect(x, y, w, h, r):
+    return (f"M{x + r},{y} H{x + w - r} A{r},{r} 0 0 1 {x + w},{y + r} V{y + h - r} "
+            f"A{r},{r} 0 0 1 {x + w - r},{y + h} H{x + r} A{r},{r} 0 0 1 {x},{y + h - r} "
+            f"V{y + r} A{r},{r} 0 0 1 {x + r},{y} z")
+
+def fill(d, color, mono_alpha=1.0):
+    return dict(d=d, fill=color, mono_alpha=mono_alpha)
+
+def stroke(d, color, width, cap="butt", mono_alpha=1.0):
+    return dict(d=d, stroke=color, width=width, cap=cap, mono_alpha=mono_alpha)
+
+ICONS = {}
+
+# PixelGauss: horseshoe magnet, red north pole, grey south pole, two field lines.
+ICONS["PixelGauss"] = [
+    stroke("M43,37 A11,11 0 0 1 65,37", MUTED, 1.6, mono_alpha=0.6),
+    stroke("M47.5,37 A6.5,6.5 0 0 1 60.5,37", MUTED, 1.6, mono_alpha=0.6),
+    stroke("M43,45 V63 A11,11 0 0 0 65,63 V45", INK, 8),
+    fill(rect(39, 38, 8, 7.5), RED),
+    fill(rect(61, 38, 8, 7.5), MUTED, mono_alpha=0.45),
+]
+
+# PhonePad: 3 x 4 keys, one lit red.
+keys = []
+cw, ch, gap = 9.5, 8.5, 3.0
+x0 = 54 - (3 * cw + 2 * gap) / 2
+y0 = 54 - (4 * ch + 3 * gap) / 2
+for r in range(4):
+    for c in range(3):
+        color = RED if (r, c) == (1, 2) else INK
+        keys.append(fill(rrect(round(x0 + c * (cw + gap), 2), round(y0 + r * (ch + gap), 2), cw, ch, 1.2), color,
+                         mono_alpha=1.0 if color == RED else 0.55))
+ICONS["PhonePad"] = keys
+
+# PixelInfo: phone outline, camera dot, a sparkline and spec-sheet rows.
+ICONS["PixelInfo"] = [
+    stroke(rrect(40, 28, 28, 52, 6), INK, 3.5),
+    fill(circle(54, 34.5, 1.9), INK),
+    stroke("M45,48 L49,44.5 L52.5,46.5 L56,41.5 L59.5,43.5 L62.5,40.5", INK, 1.8, "round"),
+    fill(circle(62.5, 40.5, 2.1), RED),
+    stroke("M45,55 H49", MUTED, 2.6, "round", 0.5), stroke("M52.5,55 H63", INK, 2.6, "round"),
+    stroke("M45,62 H49", MUTED, 2.6, "round", 0.5), stroke("M52.5,62 H60", INK, 2.6, "round"),
+    stroke("M45,69 H49", MUTED, 2.6, "round", 0.5), stroke("M52.5,69 H62", INK, 2.6, "round"),
+]
+
+def vd_path(s, mono):
+    a = [f'android:pathData="{s["d"]}"']
+    if "fill" in s:
+        a.append(f'android:fillColor="{"#000000" if mono else s["fill"]}"')
+        if mono and s["mono_alpha"] < 1:
+            a.append(f'android:fillAlpha="{s["mono_alpha"]}"')
+    else:
+        a += [f'android:strokeColor="{"#000000" if mono else s["stroke"]}"',
+              f'android:strokeWidth="{s["width"]}"',
+              f'android:strokeLineCap="{s["cap"]}"',
+              'android:strokeLineJoin="round"']
+        if mono and s["mono_alpha"] < 1:
+            a.append(f'android:strokeAlpha="{s["mono_alpha"]}"')
+    return "    <path\n        " + "\n        ".join(a) + " />"
+
+def vector(shapes, mono):
+    body = "\n".join(vd_path(s, mono) for s in shapes)
+    return ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+            '    android:width="108dp"\n    android:height="108dp"\n'
+            '    android:viewportWidth="108"\n    android:viewportHeight="108">\n'
+            f"{body}\n</vector>\n")
+
+def svg(shapes, bg=PAPER, mask="squircle"):
+    parts = []
+    for s in shapes:
+        if "fill" in s:
+            parts.append(f'<path d="{s["d"]}" fill="{s["fill"]}" fill-opacity="{s.get("opacity", 1)}"/>')
+        else:
+            parts.append(f'<path d="{s["d"]}" fill="none" stroke="{s["stroke"]}" stroke-opacity="{s.get("opacity", 1)}" stroke-width="{s["width"]}" '
+                         f'stroke-linecap="{s["cap"]}" stroke-linejoin="round"/>')
+    clip = ('<circle cx="54" cy="54" r="36"/>' if mask == "circle"
+            else '<rect x="18" y="18" width="72" height="72" rx="20"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="432" height="432">'
+            f'<clipPath id="m">{clip}</clipPath><g clip-path="url(#m)">'
+            f'<rect x="0" y="0" width="108" height="108" fill="{bg}"/>{"".join(parts)}</g></svg>')
+
+ADAPTIVE = '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
+'''
+
+COLOR = f'''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">{PAPER}</color>
+</resources>
+'''
+
+if __name__ == "__main__":
+    repo, preview = sys.argv[1], sys.argv[2]
+    os.makedirs(preview, exist_ok=True)
+    for app, shapes in ICONS.items():
+        res = os.path.join(repo, app, "app/src/main/res")
+        for sub in ("drawable", "mipmap-anydpi-v26", "values"):
+            os.makedirs(os.path.join(res, sub), exist_ok=True)
+        open(os.path.join(res, "drawable/ic_launcher_foreground.xml"), "w").write(vector(shapes, False))
+        open(os.path.join(res, "drawable/ic_launcher_monochrome.xml"), "w").write(vector(shapes, True))
+        open(os.path.join(res, "mipmap-anydpi-v26/ic_launcher.xml"), "w").write(ADAPTIVE)
+        open(os.path.join(res, "values/ic_launcher_background.xml"), "w").write(COLOR)
+        open(os.path.join(preview, f"{app}.svg"), "w").write(svg(shapes))
+        open(os.path.join(preview, f"{app}_circle.svg"), "w").write(svg(shapes, mask="circle"))
+        mono = [dict(s, opacity=s["mono_alpha"], **({"fill": "#1F3A5F"} if "fill" in s else {"stroke": "#1F3A5F"})) for s in shapes]
+        open(os.path.join(preview, f"{app}_themed.svg"), "w").write(svg(mono, bg="#D6E3FF", mask="circle"))
+    print("ok")

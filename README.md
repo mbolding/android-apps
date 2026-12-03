@@ -6,10 +6,15 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 |---|---|
 | [PixelGauss](PixelGauss/) | Magnetometer gaussmeter: live \|B\| and X/Y/Z, tare, preset scales, vector projections, CSV logging, plus a list of every sensor on the phone |
 | [PhonePad](PhonePad/) | Bluetooth macro keyboard: a 3 x 4 grid of labeled keys that send key combos, text, media keys or open apps on a paired computer, with nothing to install on the computer |
+| [PixelInfo](PixelInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
 
 ## Building
 
 Open an app's folder in Android Studio (File > Open), let Gradle sync, plug in the phone with USB debugging on, and press Run. Each app's README has the details.
+
+## Icons
+
+Each app has an adaptive vector icon with a monochrome layer for Android's themed icons. They're generated from one script, `tools/make_icons.py`, so they share a style. Edit the shapes there and run `python3 tools/make_icons.py . /tmp/icon-preview` to rewrite every app's icon files and write SVG previews.
 
 ## License
 

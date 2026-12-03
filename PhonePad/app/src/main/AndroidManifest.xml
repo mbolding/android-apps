@@ -9,6 +9,8 @@
 
     <application
         android:label="PhonePad"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <!-- configChanges keeps the Bluetooth link up when the system theme flips -->
         <activity
