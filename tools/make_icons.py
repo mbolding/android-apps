@@ -56,6 +56,15 @@ ICONS["PixelInfo"] = [
     stroke("M45,69 H49", MUTED, 2.6, "round", 0.5), stroke("M52.5,69 H62", INK, 2.6, "round"),
 ]
 
+# PixelLog: three stacked traces (small multiples) on a range-frame rule, latest point red.
+ICONS["PixelLog"] = [
+    stroke("M33,34 V74", MUTED, 1.6, mono_alpha=0.5),
+    stroke("M37,42 L42,37 L47,41 L52,35 L57,40 L62,38 L67,43 L72,37", INK, 3.0, "round", 0.6),
+    stroke("M37,55 L42,57 L47,52 L52,56 L57,50 L62,54 L67,51 L72,53", INK, 3.0, "round"),
+    stroke("M37,67 L42,71 L47,68 L52,72 L57,66 L62,70 L67,67 L72,71", INK, 3.0, "round", 0.6),
+    fill(circle(72, 53, 2.6), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

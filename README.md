@@ -7,6 +7,9 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [PixelGauss](PixelGauss/) | Magnetometer gaussmeter: live \|B\| and X/Y/Z, tare, preset scales, vector projections, CSV logging, plus a list of every sensor on the phone |
 | [PhonePad](PhonePad/) | Bluetooth macro keyboard: a 3 x 4 grid of labeled keys that send key combos, text, media keys or open apps on a paired computer, with nothing to install on the computer |
 | [PixelInfo](PixelInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
+| [PixelLog](PixelLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
+
+Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 
 ## Building
 
