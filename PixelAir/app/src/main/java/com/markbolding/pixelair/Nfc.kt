@@ -103,7 +103,8 @@ fun describeTag(tag: Tag): TagRead {
             MifareClassic.TYPE_PRO -> "Pro"
             else -> "unknown"
         }
-        d += "MIFARE Classic" to "$kind · ${it.size} bytes · ${it.sectorCount} sectors"
+        val idNote = if (tag.id.size == 4) " · 4-byte ID, the same on every tap" else ""
+        d += "MIFARE Classic" to "$kind · ${it.size} bytes · ${it.sectorCount} sectors$idNote"
     }
     val ultra = MifareUltralight.get(tag)
     ultra?.let {
@@ -117,7 +118,15 @@ fun describeTag(tag: Tag): TagRead {
         d += "NDEF" to "${n.type} · ${n.maxSize} bytes · " + if (n.isWritable) "writable" else "read-only"
         n.cachedNdefMessage?.records?.forEachIndexed { i, r -> d += "record ${i + 1}" to decodeRecord(r) }
     }
-    if (NdefFormatable.get(tag) != null) d += "NDEF" to "blank, can be formatted to hold data"
+    if (NdefFormatable.get(tag) != null) {
+        d += "NDEF" to if (classic != null) {
+            // Android flags any MIFARE Classic without NDEF as formattable, but access systems keep
+            // their data in key-protected sectors that apps can't see. Formatting could overwrite it.
+            "none found; other data may sit in key-protected sectors (don't format a badge)"
+        } else {
+            "blank, can be formatted to hold data"
+        }
+    }
 
     val title = when {
         classic != null -> "MIFARE Classic card (access badges, hotel keys)"

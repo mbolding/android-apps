@@ -81,6 +81,24 @@ ICONS["PixelAir"] = [
     stroke("M59,73 L63,57 L73,57 L77,73", RED, 3.2, "round"),
 ]
 
+# PixelClock: a dial timer, the time left as a red wedge from twelve o'clock, with hour ticks.
+def _ticks(r0, r1, which):
+    import math
+    out = []
+    for i in which:
+        a = 2 * math.pi * i / 12
+        out.append(f"M{54 + r0 * math.sin(a):.2f},{54 - r0 * math.cos(a):.2f} "
+                   f"L{54 + r1 * math.sin(a):.2f},{54 - r1 * math.cos(a):.2f}")
+    return " ".join(out)
+
+ICONS["PixelClock"] = [
+    stroke(circle(54, 54, 24), MUTED, 1.2, mono_alpha=0.5),
+    fill("M54,54 V30 A24,24 0 0 1 74.78,66 z", RED),
+    stroke(_ticks(26.5, 31.5, [0, 3, 6, 9]), INK, 2.4, "round"),
+    stroke(_ticks(28.5, 31.5, [1, 2, 4, 5, 7, 8, 10, 11]), INK, 1.4, "round", 0.6),
+    fill(circle(54, 54, 3), INK),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
