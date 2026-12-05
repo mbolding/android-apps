@@ -14,6 +14,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [PixelHome](PixelHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
 | [PixelNotes](PixelNotes/) | Newton-style notepad: handwriting on ruled lines turned into text on the phone, scrub to erase, and Assist through PixelHome |
 | [PixelCal](PixelCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
+| [PixelDrawer](PixelDrawer/) | Port of the Mac's Text Drawer: keep pieces of text from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 

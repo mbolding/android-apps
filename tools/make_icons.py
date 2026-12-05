@@ -133,6 +133,17 @@ ICONS["PixelCal"] = (
     ]
 )
 
+# PixelDrawer: an open drawer with cards of text standing in it, the newest one red.
+ICONS["PixelDrawer"] = [
+    fill(rrect(40, 30, 24, 26, 2), MUTED, mono_alpha=0.45),
+    stroke("M45,37 H59 M45,42 H56", PAPER, 1.6, mono_alpha=0.0),
+    fill(rrect(46, 36, 24, 20, 2), RED),
+    stroke("M51,42 H65 M51,47 H62", PAPER, 1.8, "round", mono_alpha=0.0),
+    stroke("M30,56 V78 H78 V56", INK, 3.4),
+    stroke("M30,56 H78", INK, 1.4, mono_alpha=0.6),
+    stroke("M47,67 H61", INK, 3.4, "round"),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
