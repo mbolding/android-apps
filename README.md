@@ -22,6 +22,12 @@ Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 
 Open an app's folder in Android Studio (File > Open), let Gradle sync, plug in the phone with USB debugging on, and press Run. Each app's README has the details.
 
+From a terminal, `tools/build.sh` builds every app (or `tools/build.sh PixelCal` just one) and prints a line per app.
+
+## Working with Claude
+
+[CLAUDE.md](CLAUDE.md) holds the shared rules: toolchain, the paper-and-ink style, lessons learned. Each app's `NOTES.md` has its developer notes. [docs/claude-project.md](docs/claude-project.md) describes the Claude Code project and cloud environment used to work on these apps.
+
 ## Icons
 
 Each app has an adaptive vector icon with a monochrome layer for Android's themed icons. They're generated from one script, `tools/make_icons.py`, so they share a style. Edit the shapes there and run `python3 tools/make_icons.py . /tmp/icon-preview` to rewrite every app's icon files and write SVG previews.

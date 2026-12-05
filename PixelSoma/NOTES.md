@@ -1,0 +1,14 @@
+# PixelSoma: developer notes
+
+A SomaFM player. Package `com.markbolding.pixelsoma`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer) and `MainActivity.kt` (data, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-session`). AGP 9.2.1 / Gradle 9.4.1.
+
+## SomaFM data
+- Channels: `https://api.somafm.com/channels.json` → `{channels:[{id, title, description, dj, genre ("a|b"), image, largeimage, xlimage, listeners (string), lastPlaying, playlists:[{url (.pls), format (mp3/aac/aacp), quality (highest/high/low)}]}]}`.
+- Recent tracks: `https://somafm.com/songs/{id}.json` → `{songs:[{title, artist, album, albumart, date (unix seconds as text)}]}`.
+- Streams: AAC highest, then MP3 highest; fetch the `.pls` and play its first `FileN=` URL. ExoPlayer reads ICY metadata, so the live "Artist - Title" replaces the station title.
+
+## Behaviour
+- Channel list cached in prefs, refreshed every 2 minutes, favourites (★) first, then alphabetical. Each row has a listener-count bar scaled to the busiest channel and the last track.
+- Now playing: title, genre, DJ, live track, ▶ play / ■ stop (stop, so play always rejoins live), sleep timer (off/15/30/60/90 min), last 8 tracks, and a link to somafm.com/support (SomaFM is listener-supported).
+- The service holds audio focus, pauses when headphones come out, uses WAKE_MODE_NETWORK, and gets the notification, lock-screen artwork and headset controls from Media3.
+- The MediaController connects in onCreate and is released in onDestroy, so the sleep timer works with the screen off (not after the app is swiped away).
