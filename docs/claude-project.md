@@ -41,5 +41,14 @@ To check it: ask the project for a thread that runs `tools/build.sh` and reports
 - In the project, choose **Work locally** from the **+** menu (or say the task should run on the Mac). The thread uses the Mac's Android Studio SDK at `~/Library/Android/sdk`, so `adb` and `./gradlew installDebug` work with the phone plugged in and USB debugging on.
 - Threads on the Mac start with the project instructions but not its memory, and run only while the Mac is awake with the desktop app open.
 
-## 5. The older chat project
+## 5. First job: check the build
+Once the environment is set, make this the project's first message:
+
+```text
+Run tools/build.sh and report each app's line. If an app fails, show the first error and say whether it's the environment (SDK, JDK, network) or the code. Don't change any code yet.
+```
+
+Every app should report `ok`. The first build of each app downloads Gradle and the libraries, so the whole run can take 15 to 30 minutes; later builds are much faster. If the Android SDK is missing, check the setup script's logs in `/tmp/setup-sdk.log` and `/tmp/setup-apt.log`.
+
+## 6. The older chat project
 The earlier claude.ai project "hardware." holds notes for these apps alongside microcontroller and home-lab projects. Its Android notes now live in this repo (`CLAUDE.md` and each app's `NOTES.md`), so the new project doesn't need it. It stays as it is for the hardware work.
