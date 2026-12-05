@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Dial timer</string>
+    <string name="widget_description">Tap the dial to start, pause or stop the timer</string>
+    <string name="widget_dial">Timer dial</string>
+    <color name="widget_paper">#FFFFFFF8</color>
+    <color name="widget_ink">#FF111111</color>
+    <color name="widget_muted">#FF77756C</color>
+    <color name="widget_hair">#FFD9D6CA</color>
+    <color name="widget_accent">#FFC21F1F</color>
+</resources>

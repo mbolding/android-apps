@@ -23,6 +23,8 @@ class TimerReceiver : BroadcastReceiver() {
             PAUSE -> TimerEngine.pause(context)
             RESUME -> TimerEngine.start(context)
             ADD -> TimerEngine.add(context, 60_000L)
+            TOGGLE -> TimerEngine.toggle(context)
+            TICK -> DialWidget.update(context)
         }
     }
 
@@ -32,6 +34,8 @@ class TimerReceiver : BroadcastReceiver() {
         const val PAUSE = "com.markbolding.pixelclock.PAUSE"
         const val RESUME = "com.markbolding.pixelclock.RESUME"
         const val ADD = "com.markbolding.pixelclock.ADD"
+        const val TOGGLE = "com.markbolding.pixelclock.TOGGLE"
+        const val TICK = "com.markbolding.pixelclock.TICK"
     }
 }
 
@@ -99,7 +103,8 @@ object Notify {
         }
     }
 
-    private fun open(ctx: Context): PendingIntent = PendingIntent.getActivity(
+    /** Opens PixelClock on the Timer tab. */
+    fun openTimer(ctx: Context): PendingIntent = PendingIntent.getActivity(
         ctx, 10,
         Intent(ctx, MainActivity::class.java)
             .putExtra(EXTRA_TAB, 1)
@@ -120,7 +125,7 @@ object Notify {
         Notification.Builder(ctx, channel)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setColor(0xFFC21F1F.toInt())
-            .setContentIntent(open(ctx))
+            .setContentIntent(openTimer(ctx))
 
     private fun running(ctx: Context): Notification {
         val wallEnd = System.currentTimeMillis() + TimerEngine.remaining()

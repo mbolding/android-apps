@@ -99,6 +99,13 @@ ICONS["PixelClock"] = [
     fill(circle(54, 54, 3), INK),
 ]
 
+# PixelHome: a house drawn in two strokes, with a red door.
+ICONS["PixelHome"] = [
+    stroke("M32,53 L54,33 L76,53", INK, 3.6, "round"),
+    stroke("M38,48 V74 H70 V48", INK, 3.6, "round"),
+    fill(rrect(50, 59, 8, 15, 1.2), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

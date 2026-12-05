@@ -123,6 +123,15 @@ object TimerEngine {
         Notify.update(ctx)
     }
 
+    /** What tapping the dial does: stop ringing, pause, or start. */
+    fun toggle(ctx: Context) {
+        when {
+            ringing -> reset(ctx)
+            running -> pause(ctx)
+            else -> start(ctx)
+        }
+    }
+
     /** Stop (and stop ringing), ready to run the same time again. */
     fun reset(ctx: Context) {
         cancelAlarm(ctx)
@@ -204,6 +213,7 @@ object TimerEngine {
             .putLong("t_wall_end", if (end > 0L) System.currentTimeMillis() + remaining() else 0L)
             .putInt("t_boot", bootCount(ctx))
             .apply()
+        DialWidget.update(ctx)
     }
 }
 
@@ -361,20 +371,15 @@ fun TimerTab(onScreen: Boolean) {
     fun pickFace(ix: Int) {
         faceIx = ix
         p.edit().putInt("t_face", ix).apply()
+        DialWidget.update(ctx)
     }
     fun go(ms: Long) {
         if (ms > 0L) askNotif()
         e.set(ctx, ms, andStart = ms > 0L)
     }
     fun tap() {
-        when {
-            e.ringing -> e.reset(ctx)
-            e.running -> e.pause(ctx)
-            else -> {
-                askNotif()
-                e.start(ctx)
-            }
-        }
+        if (!e.ringing && !e.running) askNotif()
+        e.toggle(ctx)
     }
 
     // Two clocks: every frame for the wedge (read only while drawing), and ten times a second

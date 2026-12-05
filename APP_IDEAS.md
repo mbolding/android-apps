@@ -10,7 +10,8 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelLog:** any sensors as live small multiples, CSV recording with markers that keeps going with the screen off (2026-12-03)
 - **PixelSoma:** SomaFM player with background playback, live track titles, recent tracks, favorites and a sleep timer (2026-12-03)
 - **PixelAir:** Wi-Fi with channel charts, Bluetooth LE scanner, NFC reader, cell towers (2026-12-03)
-- **PixelClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (written 2026-12-03, being tested)
+- **PixelClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (2026-12-03), plus a home-screen dial timer widget (2026-12-04)
+- **PixelHome:** minimal text launcher with pinned apps and type-to-search (written 2026-12-04, being tested)
 
 ## Next, in order
 
@@ -31,5 +32,5 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelGauss for the MRI 5 gauss line:** log field strength along a walked path, with a beep at a set threshold
 - **PixelLog extras:** an FFT view of vibration, derived channels (|a|, pitch and roll, altitude) and logging nearby sensors from a CLUE over Bluetooth
 - **PhonePad gestures:** trigger keys with hand gestures from PixelML
-- **PixelClock extras:** a home-screen widget for the dial timer, several timers at once, alarms, world clocks
+- **PixelClock extras:** several timers at once, alarms, world clocks
 - **Shared code:** once there are five or more apps, move the common theme, sparkline and CSV code into a shared library module

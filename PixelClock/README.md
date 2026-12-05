@@ -18,6 +18,12 @@ A desk clock, a dial timer and a stopwatch, one tab each, in the same paper-and-
 - When time's up it rings with the phone's alarm sound and vibrates, repeating until stopped (or for 3 minutes), even with the phone locked, asleep or the app closed. **+1 min** on the alert works as a snooze.
 - The timer survives the app being closed. If the phone restarts while a timer runs, the timer comes back paused with the time it had left.
 
+## Home-screen widget
+- **Dial timer**, in the widget list under PixelClock: the same red-wedge dial with the time left under it, light or dark with the phone.
+- Tap the dial to start, pause, or stop it ringing; tap the time to open the Timer tab. Set times in the app (drag, presets) and the widget follows.
+- While a timer runs, the time counts down every second on its own, and the wedge is redrawn every 5 to 30 seconds depending on the dial. Those redraws never wake the phone, so the widget costs nothing with the screen off and catches up when it comes on.
+- Resizable; 2 x 2 to start.
+
 ## Stopwatch
 - Minutes, seconds and hundredths, timed from when it started, so it keeps going with the app closed and survives a restart.
 - Tap the reading (or **start** and **stop**) to start and stop; **lap** marks a split.
