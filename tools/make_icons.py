@@ -106,6 +106,16 @@ ICONS["PixelHome"] = [
     fill(rrect(50, 59, 8, 15, 1.2), RED),
 ]
 
+# PixelNotes: a Newton-style notepad, handwriting on ruled lines, the pen's last dot in red.
+ICONS["PixelNotes"] = [
+    stroke("M32,48 H76", MUTED, 1.3, mono_alpha=0.5),
+    stroke("M32,62 H76", MUTED, 1.3, mono_alpha=0.5),
+    stroke("M32,76 H76", MUTED, 1.3, mono_alpha=0.5),
+    stroke("M34,44 C36,36 39,35 40,41 C41,46 43,46 45,40 C47,35 50,35 51,41 C52,46 55,46 57,40", INK, 3.0, "round"),
+    stroke("M34,58 C37,53 40,53 42,57 C44,60 47,60 49,55 C50,52 52,52 53,55", INK, 3.0, "round"),
+    fill(circle(62, 39, 2.6), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

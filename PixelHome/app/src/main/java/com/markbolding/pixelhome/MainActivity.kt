@@ -188,10 +188,24 @@ class MainActivity : ComponentActivity() {
     /** Bumped each time Home is pressed while we're already the home app, to go back to the home screen. */
     private var homeTick by mutableIntStateOf(0)
 
+    /** Text shared to PixelHome (PixelNotes' Assist, or Share from any app), shown as a command. */
+    private var shared by mutableStateOf("")
+    private var sharedTick by mutableIntStateOf(0)
+
+    private fun takeShared(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        val t = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.lines()?.firstOrNull { it.isNotBlank() } ?: return false
+        shared = t.take(200)
+        sharedTick++
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Apps.start(this)
+        Commands.load(this)
+        takeShared(intent)
         val prefs = prefs(this)
 
         setContent {
@@ -216,7 +230,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalPal provides pal) {
                 MaterialTheme(colorScheme = scheme, typography = typo) {
                     Surface(Modifier.fillMaxSize(), color = pal.paper, contentColor = pal.ink) {
-                        App(onScreen, homeTick, themeMode) { m ->
+                        App(onScreen, homeTick, shared, sharedTick, themeMode) { m ->
                             themeMode = m
                             prefs.edit().putInt("theme", m).apply()
                         }
@@ -228,12 +242,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        homeTick++
+        if (!takeShared(intent)) homeTick++
     }
 
     override fun onResume() {
         super.onResume()
         onScreen = true
+        Commands.resumeTick++
     }
 
     override fun onPause() {
@@ -243,14 +258,37 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun App(onScreen: Boolean, homeTick: Int, themeMode: Int, onTheme: (Int) -> Unit) {
-    var drawer by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(homeTick) { drawer = false }
+fun App(onScreen: Boolean, homeTick: Int, shared: String, sharedTick: Int, themeMode: Int, onTheme: (Int) -> Unit) {
+    var screen by rememberSaveable { mutableIntStateOf(HOME) }
+    var prefill by rememberSaveable { mutableStateOf("") }
+    // The Home button always comes back here (the editor saves itself on the way out).
+    LaunchedEffect(homeTick) { screen = HOME }
+    // Shared text opens search with it typed in, so you see what it would do before running it.
+    LaunchedEffect(sharedTick) {
+        if (sharedTick > 0) {
+            prefill = shared
+            screen = SEARCH
+        }
+    }
     // A home screen has nowhere to go back to.
-    BackHandler(enabled = !drawer) { }
-    if (drawer) {
-        DrawerScreen(onClose = { drawer = false }, onLaunched = { drawer = false })
-    } else {
-        HomeScreen(onScreen, themeMode, onTheme) { drawer = true }
+    BackHandler(enabled = screen == HOME) { }
+    when (screen) {
+        // Keyed, so newly shared text replaces what's in an already open search.
+        SEARCH -> key(sharedTick, prefill) {
+            DrawerScreen(prefill, onClose = { screen = HOME }, onLaunched = { screen = HOME })
+        }
+        EDIT -> EditorScreen(onClose = { screen = HOME })
+        else -> HomeScreen(
+            onScreen, themeMode, onTheme,
+            onOpenDrawer = {
+                prefill = it
+                screen = SEARCH
+            },
+            onEdit = { screen = EDIT },
+        )
     }
 }
+
+const val HOME = 0
+const val SEARCH = 1
+const val EDIT = 2

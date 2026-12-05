@@ -11,7 +11,8 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelSoma:** SomaFM player with background playback, live track titles, recent tracks, favorites and a sleep timer (2026-12-03)
 - **PixelAir:** Wi-Fi with channel charts, Bluetooth LE scanner, NFC reader, cell towers (2026-12-03)
 - **PixelClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (2026-12-03), plus a home-screen dial timer widget (2026-12-04)
-- **PixelHome:** minimal text launcher with pinned apps and type-to-search (written 2026-12-04, being tested)
+- **PixelHome:** minimal text launcher with pinned apps and type-to-search (2026-12-04), plus acme-style commands (written 2026-12-04, being tested)
+- **PixelNotes:** Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), scrub to erase and Assist (written 2026-12-04, being tested). The first step of PixelML.
 
 ## Next, in order
 
@@ -33,4 +34,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelLog extras:** an FFT view of vibration, derived channels (|a|, pitch and roll, altitude) and logging nearby sensors from a CLUE over Bluetooth
 - **PhonePad gestures:** trigger keys with hand gestures from PixelML
 - **PixelClock extras:** several timers at once, alarms, world clocks
+- **More Plan 9:** serve the phone as files over 9P (sensors, battery, notify, clipboard), mountable from claudebox and the Macs; a plumber for shared text
+- **PixelNotes extras:** Newton shape cleanup (taken out for now), word-level scrub, beaming notes between phones
+- **Replicants on PixelHome** (from BeOS): live pieces of the other apps on the home screen, such as PixelClock's timer wedge, SomaFM's current track or a PixelLog sparkline
 - **Shared code:** once there are five or more apps, move the common theme, sparkline and CSV code into a shared library module

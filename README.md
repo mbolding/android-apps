@@ -11,7 +11,8 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [PixelSoma](PixelSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
 | [PixelAir](PixelAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
 | [PixelClock](PixelClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
-| [PixelHome](PixelHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, and type-to-search all apps |
+| [PixelHome](PixelHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
+| [PixelNotes](PixelNotes/) | Newton-style notepad: handwriting on ruled lines turned into text on the phone, scrub to erase, and Assist through PixelHome |
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 

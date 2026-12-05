@@ -12,6 +12,8 @@ import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -92,12 +94,19 @@ fun openCalendar(ctx: Context) {
 }
 
 @Composable
-fun HomeScreen(onScreen: Boolean, themeMode: Int, onTheme: (Int) -> Unit, onOpenDrawer: () -> Unit) {
+fun HomeScreen(
+    onScreen: Boolean,
+    themeMode: Int,
+    onTheme: (Int) -> Unit,
+    onOpenDrawer: (String) -> Unit,
+    onEdit: () -> Unit,
+) {
     val ctx = LocalContext.current
     val pal = LocalPal.current
     val now = rememberMinute(onScreen)
     var expanded by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf("") }
+    var tagError by remember { mutableStateOf<String?>(null) }
     var isDefault by remember { mutableStateOf(true) }
     val askRole = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefault = isDefaultHome(ctx)
@@ -107,7 +116,10 @@ fun HomeScreen(onScreen: Boolean, themeMode: Int, onTheme: (Int) -> Unit, onOpen
             status = listOfNotNull(batteryText(ctx).ifEmpty { null }, alarmText(ctx)).joinToString(" · ")
             isDefault = isDefaultHome(ctx)
         }
-        if (!onScreen) expanded = null
+        if (!onScreen) {
+            expanded = null
+            tagError = null
+        }
     }
 
     val zdt = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
@@ -124,7 +136,7 @@ fun HomeScreen(onScreen: Boolean, themeMode: Int, onTheme: (Int) -> Unit, onOpen
                 var total = 0f
                 detectVerticalDragGestures(
                     onDragStart = { total = 0f },
-                    onDragEnd = { if (total < -100.dp.toPx()) onOpenDrawer() },
+                    onDragEnd = { if (total < -100.dp.toPx()) onOpenDrawer("") },
                 ) { _, dy -> total += dy }
             }
     ) {
@@ -165,6 +177,31 @@ fun HomeScreen(onScreen: Boolean, themeMode: Int, onTheme: (Int) -> Unit, onOpen
         }
 
         Spacer(Modifier.weight(1f))
+
+        // The tag line: words that run when tapped, as in acme. Ones that need more open search.
+        val tags = Commands.tag()
+        if (tags.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                tags.forEach { t ->
+                    Text(
+                        t,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = pal.ink,
+                        modifier = Modifier
+                            .clickable {
+                                val c = Commands.parse(t)
+                                if (c == null || c.keepOpen) {
+                                    onOpenDrawer(if (c == null) "$t " else t)
+                                } else {
+                                    tagError = c.run(ctx)
+                                }
+                            }
+                            .padding(end = 22.dp, top = 8.dp, bottom = 8.dp)
+                    )
+                }
+            }
+        }
+        tagError?.let { Note(it, pal.accent) }
         if (!isDefault) {
             Note("PixelHome isn't your home screen yet. Make it the default so the Home button comes here.")
             Row {
@@ -179,8 +216,10 @@ fun HomeScreen(onScreen: Boolean, themeMode: Int, onTheme: (Int) -> Unit, onOpen
             Text(
                 "search",
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.clickable { onOpenDrawer() }.padding(vertical = 12.dp)
+                modifier = Modifier.clickable { onOpenDrawer("") }.padding(vertical = 12.dp)
             )
+            Spacer(Modifier.width(24.dp))
+            ActionText("edit", pal.muted) { onEdit() }
             Spacer(Modifier.weight(1f))
             val label = when (themeMode) {
                 1 -> "○"

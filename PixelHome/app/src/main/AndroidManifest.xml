@@ -3,6 +3,10 @@
 
     <!-- The uninstall action -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- The timer and alarm commands hand off to the clock app -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- call, text and mail find people by name, once you allow it -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <!-- See every app that has a launcher icon (Android hides other apps by default) -->
     <queries>
@@ -31,6 +35,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Shared text runs as a command: PixelNotes' Assist, or Share from any app -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
             <!-- And a normal icon, to try it before making it the default -->
             <intent-filter>

@@ -1,6 +1,7 @@
 package com.markbolding.pixelhome
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,9 +19,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** First letter for the list's section headers; digits and symbols go under #. */
 private fun header(label: String): String {
@@ -33,10 +39,15 @@ private fun header(label: String): String {
  * Typing filters as you go; Go (Enter) opens the first match, which is underlined.
  */
 @Composable
-fun DrawerScreen(onClose: () -> Unit, onLaunched: () -> Unit) {
+fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
     val ctx = LocalContext.current
     val pal = LocalPal.current
-    var query by rememberSaveable { mutableStateOf("") }
+    // TextFieldValue rather than String, so a prefilled command ("w ") has the cursor at its end.
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
+    val query = field.text
+    var message by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf<String?>(null) }
     var showHidden by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -60,29 +71,44 @@ fun DrawerScreen(onClose: () -> Unit, onLaunched: () -> Unit) {
         keyboard?.hide()
         onLaunched()
     }
+    val cmd = if (searching) Commands.parse(query) else null
+    val runCmd: (Cmd) -> Unit = { c ->
+        val msg = c.run(ctx)
+        if (c.keepOpen || msg != null) message = msg else launched()
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
-                value = query,
+                value = field,
                 onValueChange = {
-                    query = it
+                    field = it
                     expanded = null
+                    message = null
                 },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.headlineSmall.copy(color = pal.ink),
                 cursorBrush = SolidColor(pal.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                // No autocorrect: it would turn short commands like "hn" into words on Go.
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Go,
+                ),
                 keyboardActions = KeyboardActions(onGo = {
                     val first = list.firstOrNull()
-                    if (searching && first != null && Apps.launch(ctx, first)) launched()
+                    if (cmd != null) {
+                        runCmd(cmd)
+                    } else if (searching && first != null && Apps.launch(ctx, first)) {
+                        launched()
+                    }
                 }),
                 modifier = Modifier.weight(1f).focusRequester(focus).padding(vertical = 14.dp),
                 decorationBox = { inner ->
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                "search apps",
+                                "search apps or type a command",
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontStyle = FontStyle.Italic,
                                 color = pal.muted
@@ -98,8 +124,22 @@ fun DrawerScreen(onClose: () -> Unit, onLaunched: () -> Unit) {
             }
         }
         Hairline()
+        message?.let { Note(it, pal.accent) }
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            if (cmd != null) {
+                item(key = "cmd") {
+                    Column {
+                        Text(
+                            "▸ " + cmd.describe,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                            color = pal.accent,
+                            textDecoration = TextDecoration.Underline,
+                            modifier = Modifier.fillMaxWidth().clickable { runCmd(cmd) }.padding(vertical = 10.dp)
+                        )
+                    }
+                }
+            }
             if (searching) {
                 items(list, key = { it.key }) { a ->
                     Column {
@@ -107,12 +147,12 @@ fun DrawerScreen(onClose: () -> Unit, onLaunched: () -> Unit) {
                             a, big = false, expanded = expanded == a.key,
                             onExpand = { expanded = if (it) a.key else null },
                             onLaunched = launched,
-                            highlight = a == list.first(),
+                            highlight = cmd == null && a == list.first(),
                         )
                     }
                 }
-                if (list.isEmpty()) {
-                    item(key = "none") { Column { Note("No app matches “$query”.") } }
+                if (list.isEmpty() && cmd == null) {
+                    item(key = "none") { Column { Note("No app or command matches “$query”.") } }
                 }
             } else {
                 val rows = buildList<Any> {
