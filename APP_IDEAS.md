@@ -15,6 +15,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelNotes:** Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), scrub to erase and Assist (written 2026-12-04, being tested). The first step of PixelML.
 - **PixelCal:** read-only calendar viewer with day, week, month and year views in the paper-and-ink style, from the calendars synced to the phone (2026-12-05)
 - **PixelDrawer:** port of the Mac's Text Drawer widget (my_web_clocks): text from the Share sheet, a Quick Settings tile or a drop kept as cards, plus a home-screen widget (written 2026-12-05, being tested)
+- **PixelGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
 
 ## Next, in order
 
