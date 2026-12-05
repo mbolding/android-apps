@@ -13,6 +13,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **PixelClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (2026-12-03), plus a home-screen dial timer widget (2026-12-04)
 - **PixelHome:** minimal text launcher with pinned apps and type-to-search (2026-12-04), plus acme-style commands (written 2026-12-04, being tested)
 - **PixelNotes:** Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), scrub to erase and Assist (written 2026-12-04, being tested). The first step of PixelML.
+- **PixelCal:** read-only calendar viewer with week, day and month views in the paper-and-ink style, from the calendars synced to the phone (written 2026-12-05, being tested)
 
 ## Next, in order
 

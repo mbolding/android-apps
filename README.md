@@ -13,6 +13,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [PixelClock](PixelClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
 | [PixelHome](PixelHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
 | [PixelNotes](PixelNotes/) | Newton-style notepad: handwriting on ruled lines turned into text on the phone, scrub to erase, and Assist through PixelHome |
+| [PixelCal](PixelCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 

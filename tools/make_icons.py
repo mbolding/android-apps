@@ -116,6 +116,23 @@ ICONS["PixelNotes"] = [
     fill(circle(62, 39, 2.6), RED),
 ]
 
+# PixelCal: a week at a glance, seven ruled columns, a few booked blocks, and a red now-line.
+ICONS["PixelCal"] = (
+    [stroke("M30,38 H79", INK, 2.0)]
+    + [stroke(f"M{30 + 7 * i},40 V76", MUTED, 1.0, mono_alpha=0.5) for i in range(1, 7)]
+    + [
+        fill(rect(31, 44, 5, 9), INK),
+        fill(rect(38, 60, 5, 8), INK),
+        fill(rect(45, 47, 5, 12), INK),
+        fill(rect(52, 42, 5, 6), INK),
+        fill(rect(59, 52, 5, 14), INK),
+        fill(rect(66, 44, 5, 7), INK),
+        fill(rect(73, 58, 5, 10), MUTED, mono_alpha=0.5),
+        stroke("M50.5,56 H58.5", RED, 2.2),
+        fill(circle(50.5, 56, 1.8), RED),
+    ]
+)
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
