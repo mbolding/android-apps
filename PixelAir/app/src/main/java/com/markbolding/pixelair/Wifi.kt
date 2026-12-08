@@ -284,12 +284,16 @@ fun BandChart(band: String, aps: List<Ap>, connected: String?) {
             // names) share one label. Each label sits just above its trapezoid, centred, inside
             // the chart, on a paper halo so lines never cross it, and moves sideways or up a
             // line until it clears the labels already placed.
-            val groups = aps.sortedByDescending { it.level }
-                .groupBy { Triple(it.center, it.widthMhz, it.level / 4) }
-                .values.take(4)
+            val groups = mutableListOf<MutableList<Ap>>()
+            for (ap in aps.sortedByDescending { it.level }) {
+                val g = groups.firstOrNull {
+                    it[0].center == ap.center && it[0].widthMhz == ap.widthMhz && it[0].level - ap.level <= 4
+                }
+                if (g != null) g += ap else groups += mutableListOf(ap)
+            }
             val pad = 2.dp.toPx()
             val placed = mutableListOf<Rect>()
-            for (g in groups) {
+            for (g in groups.take(4)) {
                 val names = g.map { it.ssid }.filter { it.isNotEmpty() }.distinct()
                 val hidden = g.size - g.count { it.ssid.isNotEmpty() }
                 val shown = names.take(2).joinToString(", ") { it.take(12) }
