@@ -144,6 +144,14 @@ ICONS["PixelDrawer"] = [
     stroke("M47,67 H61", INK, 3.4, "round"),
 ]
 
+# PixelGopher: a gopher menu, three items each with its folder mark, the one you're on in red.
+ICONS["PixelGopher"] = [
+    s for y, color in ((41, INK), (54, RED), (67, INK)) for s in (
+        fill(f"M34,{y - 4.5} L41,{y} L34,{y + 4.5} z", color, mono_alpha=1.0 if color == RED else 0.6),
+        stroke(f"M47,{y} H{76 if y != 67 else 66}", color, 3.6, "round", 1.0 if color == RED else 0.6),
+    )
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

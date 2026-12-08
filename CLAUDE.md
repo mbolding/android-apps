@@ -11,7 +11,7 @@ Mark Bolding's native Android apps, one folder per app. They run on his **experi
 - `docs/claude-project.md`: how the Claude Code project for this repo is set up.
 
 ## Toolchain
-- **AGP 9.5.3 + Gradle 9.6.0**: PixelAir, PixelCal, PixelClock, PixelDrawer, PixelHome, PixelNotes, and every new app.
+- **AGP 9.5.3 + Gradle 9.6.0**: PixelAir, PixelCal, PixelClock, PixelDrawer, PixelGopher, PixelHome, PixelNotes, and every new app.
 - **AGP 9.2.1 + Gradle 9.4.1**: PhonePad, PixelGauss, PixelInfo, PixelLog, PixelSoma. Mark's rule: upgrade an app only when it's being changed for another reason. The upgrade is two lines: the AGP version in the app's `build.gradle.kts`, and `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties`.
 - AGP 9 has Kotlin built in: no `org.jetbrains.kotlin.android` plugin. Use top-level `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }`, not `android.kotlinOptions`.
 - Compose compiler plugin `org.jetbrains.kotlin.plugin.compose` 2.2.10, Compose BOM 2024.12.01, core-ktx 1.15.0, lifecycle-runtime-ktx 2.8.7, activity-compose 1.9.3, kotlinx-coroutines-android 1.9.0.
