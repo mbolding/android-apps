@@ -12,6 +12,7 @@ It speaks five protocols:
 ## Getting around
 - It opens on the last page you were on, or at first on SDF's gopher server. Tap the address at the top to type a new one: `gopher://sdf.org/1/maps/`, `gemini://geminiprotocol.net/`, or just a host name for gopher.
 - **Tap a link** to follow it. **Long-press a link** to see where it goes, with **open**, **copy**, **share** and **bookmark**.
+- **Long-press any other text** to select it and copy, on menus, text files and Gemini pages. Drag the handles to select more.
 - The bar at the bottom: **‹ ›** back and forward (the phone's back gesture goes back too), **home**, **☆** to bookmark the page (**★** when it is), **marks** for your bookmarks, **history** for the last hundred pages, and **more**.
 - **more** opens a second row: **reload** (or **stop** while loading), **up** in an FTP folder, **copy** and **share** the address, **save** the page as the server sent it, **set home**, **A− / A+** for the text size, **wrap** for whether text files wrap to the screen or scroll sideways, and **◐ / ○ / ●** for auto, light and dark.
 - A search, or any question a Gemini page asks, shows a field for the words. Veronica-2 in the bookmarks searches all of gopherspace, Kennedy searches Gemini, and TLGS searches Gemini and Spartan.

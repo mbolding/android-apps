@@ -34,3 +34,6 @@ A port of Gopher Browser, one of Mark's Mac apps in [my_web_clocks](https://gith
 
 ## Ideas
 - Find in page, a client certificate for posting to Bubble and Station, a home-screen widget of bookmarks.
+
+## Selecting text
+Menus and Gemini pages are wrapped whole in a `SelectionContainer`, and each link row is wrapped in `DisableSelection`, so a long-press on a link still opens the link sheet while a long-press anywhere else starts a text selection. Text files were already selectable. Selection can only reach lines the lazy list has composed, so a very long drag past the screen may stop short.
