@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -255,7 +256,9 @@ fun BandChart(band: String, aps: List<Ap>, connected: String?) {
             for (ch in BAND_TICKS[band].orEmpty()) {
                 val x = px(freqOf(band, ch).toFloat())
                 drawLine(pal.muted, Offset(x, bottom), Offset(x, bottom + 3.dp.toPx()), 1f)
-                drawText(tm, "$ch", Offset(x - 5.dp.toPx(), bottom + 2.dp.toPx()), labelStyle)
+                val t = tm.measure("$ch", labelStyle)
+                val tx = (x - t.size.width / 2f).coerceIn(0f, size.width - t.size.width)
+                drawText(t, topLeft = Offset(tx, bottom + 2.dp.toPx()))
             }
             // Weak first, so strong networks draw on top.
             for (ap in aps.sortedBy { it.level }) {
@@ -276,15 +279,25 @@ fun BandChart(band: String, aps: List<Ap>, connected: String?) {
                     style = Stroke((if (isMine) 2.dp else 1.dp).toPx())
                 )
             }
-            // Name the strongest few.
+            // Name the strongest few: centred over their trapezoid, kept inside the chart,
+            // and stepped up (or down) until they don't overlap a label already placed.
+            val placed = mutableListOf<Rect>()
             for (ap in aps.sortedByDescending { it.level }.take(4)) {
-                val x = px(ap.center.toFloat())
-                val y = py(ap.level)
-                drawText(
-                    tm, ap.ssid.take(14),
-                    Offset(x - 18.dp.toPx(), (y - 13.dp.toPx()).coerceAtLeast(0f)),
+                val t = tm.measure(
+                    ap.ssid.take(14).ifEmpty { "(hidden)" },
                     labelStyle.copy(color = if (ap.bssid == connected) pal.accent else pal.ink)
                 )
+                val w = t.size.width.toFloat()
+                val h = t.size.height.toFloat()
+                val lx = (px(ap.center.toFloat()) - w / 2f).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
+                val want = (py(ap.level) - h - 1.dp.toPx()).coerceIn(0f, bottom - h)
+                val candidates = (0..6).flatMap { k -> listOf(want - k * h, want + k * h) }
+                    .filter { it >= 0f && it <= bottom - h }
+                val ly = candidates.firstOrNull { cy ->
+                    placed.none { it.overlaps(Rect(lx, cy, lx + w, cy + h)) }
+                } ?: want
+                placed += Rect(lx, ly, lx + w, ly + h)
+                drawText(t, topLeft = Offset(lx, ly))
             }
         }
         Note("height = signal, −100 to −30 dBm · width = channel width · red = this phone's network")
