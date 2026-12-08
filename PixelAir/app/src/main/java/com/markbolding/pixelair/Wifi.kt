@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -246,8 +247,8 @@ fun BandChart(band: String, aps: List<Ap>, connected: String?) {
     val labelStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 10.sp, color = pal.muted)
     Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
         Text("$band GHz · ${aps.size} networks", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Canvas(Modifier.fillMaxWidth().height(130.dp).clipToBounds()) {
-            val top = 14.dp.toPx()
+        Canvas(Modifier.fillMaxWidth().height(140.dp).clipToBounds()) {
+            val top = 26.dp.toPx()
             val bottom = size.height - 14.dp.toPx()
             fun px(f: Float) = (f - f0) / (f1 - f0) * size.width
             fun py(dbm: Int) = bottom - ((dbm + 100).coerceIn(0, 70) / 70f) * (bottom - top)
@@ -279,24 +280,40 @@ fun BandChart(band: String, aps: List<Ap>, connected: String?) {
                     style = Stroke((if (isMine) 2.dp else 1.dp).toPx())
                 )
             }
-            // Name the strongest few: centred over their trapezoid, kept inside the chart,
-            // and stepped up (or down) until they don't overlap a label already placed.
+            // Name the strongest few. Networks on the same trapezoid (one access point, several
+            // names) share one label. Each label sits just above its trapezoid, centred, inside
+            // the chart, on a paper halo so lines never cross it, and moves sideways or up a
+            // line until it clears the labels already placed.
+            val groups = aps.sortedByDescending { it.level }
+                .groupBy { Triple(it.center, it.widthMhz, it.level / 4) }
+                .values.take(4)
+            val pad = 2.dp.toPx()
             val placed = mutableListOf<Rect>()
-            for (ap in aps.sortedByDescending { it.level }.take(4)) {
-                val t = tm.measure(
-                    ap.ssid.take(14).ifEmpty { "(hidden)" },
-                    labelStyle.copy(color = if (ap.bssid == connected) pal.accent else pal.ink)
-                )
+            for (g in groups) {
+                val names = g.map { it.ssid }.filter { it.isNotEmpty() }.distinct()
+                val hidden = g.size - g.count { it.ssid.isNotEmpty() }
+                val shown = names.take(2).joinToString(", ") { it.take(12) }
+                val more = names.size - 2.coerceAtMost(names.size) + hidden
+                val text = when {
+                    shown.isEmpty() -> "(hidden)"
+                    more > 0 -> "$shown +$more"
+                    else -> shown
+                }
+                val mine = g.any { it.bssid == connected }
+                val t = tm.measure(text, labelStyle.copy(color = if (mine) pal.accent else pal.ink))
                 val w = t.size.width.toFloat()
                 val h = t.size.height.toFloat()
-                val lx = (px(ap.center.toFloat()) - w / 2f).coerceIn(0f, (size.width - w).coerceAtLeast(0f))
-                val want = (py(ap.level) - h - 1.dp.toPx()).coerceIn(0f, bottom - h)
-                val candidates = (0..6).flatMap { k -> listOf(want - k * h, want + k * h) }
-                    .filter { it >= 0f && it <= bottom - h }
-                val ly = candidates.firstOrNull { cy ->
-                    placed.none { it.overlaps(Rect(lx, cy, lx + w, cy + h)) }
-                } ?: want
+                val top0 = g.minOf { py(it.level) }
+                val cx = px(g.first().center.toFloat())
+                val want = (top0 - h - pad).coerceAtLeast(0f)
+                fun fits(x: Float, y: Float) = placed.none { it.overlaps(Rect(x - pad, y, x + w + pad, y + h)) }
+                val spots = (0..4).flatMap { k ->
+                    val y = (want - k * h).coerceAtLeast(0f)
+                    listOf(0f, -0.6f, 0.6f).map { dx -> (cx - w / 2f + dx * w).coerceIn(0f, (size.width - w).coerceAtLeast(0f)) to y }
+                }
+                val (lx, ly) = spots.firstOrNull { (x, y) -> fits(x, y) } ?: spots.first()
                 placed += Rect(lx, ly, lx + w, ly + h)
+                drawRect(pal.paper, Offset(lx - pad, ly), Size(w + 2 * pad, h))
                 drawText(t, topLeft = Offset(lx, ly))
             }
         }
