@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -452,7 +453,7 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
 
         is Page.Menu -> {
             val longest = remember(p) { p.items.maxOfOrNull { it.display.length } ?: 0 }
-            WideColumn(longest, mono) {
+            SelectionContainer { WideColumn(longest, mono) {
                 items(p.items, key = { it.id }) { item ->
                     val link = item.kind != Kind.INFO && item.kind != Kind.ERROR
                     Row(
@@ -466,17 +467,21 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
                             )
                             .padding(vertical = if (link) 4.dp else 0.dp)
                     ) {
-                        Text(item.kind.glyph, style = mono, color = pal.accent, modifier = Modifier.width((22f * zoom).dp))
-                        Text(
-                            item.display.ifEmpty { " " },
-                            style = mono,
-                            color = if (item.kind == Kind.ERROR) pal.accent else pal.ink,
-                            softWrap = false,
-                            maxLines = 1,
-                        )
+                        val line: @Composable () -> Unit = {
+                            Text(item.kind.glyph, style = mono, color = pal.accent, modifier = Modifier.width((22f * zoom).dp))
+                            Text(
+                                item.display.ifEmpty { " " },
+                                style = mono,
+                                color = if (item.kind == Kind.ERROR) pal.accent else pal.ink,
+                                softWrap = false,
+                                maxLines = 1,
+                            )
+                        }
+                        // Links keep tap and long-press for themselves; the rest of the page selects.
+                        if (link) DisableSelection { line() } else line()
                     }
                 }
-            }
+            } }
         }
 
         is Page.Text -> {
@@ -495,12 +500,12 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
             }
         }
 
-        is Page.Gemtext -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        is Page.Gemtext -> SelectionContainer { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(p.lines.size) { i ->
                 when (val line = p.lines[i]) {
                     is GemLine.Text ->
                         if (line.text.isBlank()) Spacer(Modifier.height((10f * zoom).dp))
-                        else SelectionContainer { Text(line.text, style = body) }
+                        else Text(line.text, style = body)
                     is GemLine.Link -> Row(
                         Modifier
                             .fillMaxWidth()
@@ -513,8 +518,10 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
                             )
                             .padding(vertical = 6.dp)
                     ) {
-                        Text(linkGlyph(line.url, line.prompt), style = body, color = pal.accent, modifier = Modifier.width((24f * zoom).dp))
-                        Text(line.label, style = body)
+                        DisableSelection {
+                            Text(linkGlyph(line.url, line.prompt), style = body, color = pal.accent, modifier = Modifier.width((24f * zoom).dp))
+                            Text(line.label, style = body)
+                        }
                     }
                     is GemLine.Heading -> Text(
                         line.text,
@@ -537,11 +544,11 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
                         Text(line.text, style = body, fontStyle = FontStyle.Italic, color = pal.muted)
                     }
                     is GemLine.Pre -> Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
-                        SelectionContainer { Text(line.text, style = mono, softWrap = false) }
+                        Text(line.text, style = mono, softWrap = false)
                     }
                 }
             }
-        }
+        } }
 
         is Page.Picture -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Image(p.image, contentDescription = b.title, contentScale = ContentScale.Inside, modifier = Modifier.fillMaxWidth())
