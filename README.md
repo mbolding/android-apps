@@ -18,6 +18,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbCal](mbCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
 | [mbDrawer](mbDrawer/) | Port of the Mac's Text Drawer: keep pieces of text from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |
 | [mbGopher](mbGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
+| [mbCat](mbCat/) | Cat spotter: a live camera view that boxes every cat it sees with how sure it is, counts sightings, and saves snapshots with the boxes drawn in; runs fully on the phone |
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 

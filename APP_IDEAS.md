@@ -18,6 +18,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
 - **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12, being tested)
 - **mbSand:** sand, water and mercury toy (GPU material point method physics), pushed with a finger or poured by tilting, plus ink walls (written 2026-12-12, being tested)
+- **mbCat:** cat spotter with a live camera view, boxes and confidence from an on-device object detector (MediaPipe, EfficientDet-Lite0), a sightings count and snapshots (written 2026-12-12, being tested). The second step of mbML.
 
 ## Next, in order
 
