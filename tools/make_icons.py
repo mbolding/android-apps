@@ -24,8 +24,8 @@ def stroke(d, color, width, cap="butt", mono_alpha=1.0):
 
 ICONS = {}
 
-# PixelGauss: horseshoe magnet, red north pole, grey south pole, two field lines.
-ICONS["PixelGauss"] = [
+# mbGauss: horseshoe magnet, red north pole, grey south pole, two field lines.
+ICONS["mbGauss"] = [
     stroke("M43,37 A11,11 0 0 1 65,37", MUTED, 1.6, mono_alpha=0.6),
     stroke("M47.5,37 A6.5,6.5 0 0 1 60.5,37", MUTED, 1.6, mono_alpha=0.6),
     stroke("M43,45 V63 A11,11 0 0 0 65,63 V45", INK, 8),
@@ -33,7 +33,7 @@ ICONS["PixelGauss"] = [
     fill(rect(61, 38, 8, 7.5), MUTED, mono_alpha=0.45),
 ]
 
-# PhonePad: 3 x 4 keys, one lit red.
+# mbPad: 3 x 4 keys, one lit red.
 keys = []
 cw, ch, gap = 9.5, 8.5, 3.0
 x0 = 54 - (3 * cw + 2 * gap) / 2
@@ -43,10 +43,10 @@ for r in range(4):
         color = RED if (r, c) == (1, 2) else INK
         keys.append(fill(rrect(round(x0 + c * (cw + gap), 2), round(y0 + r * (ch + gap), 2), cw, ch, 1.2), color,
                          mono_alpha=1.0 if color == RED else 0.55))
-ICONS["PhonePad"] = keys
+ICONS["mbPad"] = keys
 
-# PixelInfo: phone outline, camera dot, a sparkline and spec-sheet rows.
-ICONS["PixelInfo"] = [
+# mbInfo: phone outline, camera dot, a sparkline and spec-sheet rows.
+ICONS["mbInfo"] = [
     stroke(rrect(40, 28, 28, 52, 6), INK, 3.5),
     fill(circle(54, 34.5, 1.9), INK),
     stroke("M45,48 L49,44.5 L52.5,46.5 L56,41.5 L59.5,43.5 L62.5,40.5", INK, 1.8, "round"),
@@ -56,8 +56,8 @@ ICONS["PixelInfo"] = [
     stroke("M45,69 H49", MUTED, 2.6, "round", 0.5), stroke("M52.5,69 H62", INK, 2.6, "round"),
 ]
 
-# PixelLog: three stacked traces (small multiples) on a range-frame rule, latest point red.
-ICONS["PixelLog"] = [
+# mbLog: three stacked traces (small multiples) on a range-frame rule, latest point red.
+ICONS["mbLog"] = [
     stroke("M33,34 V74", MUTED, 1.6, mono_alpha=0.5),
     stroke("M37,42 L42,37 L47,41 L52,35 L57,40 L62,38 L67,43 L72,37", INK, 3.0, "round", 0.6),
     stroke("M37,55 L42,57 L47,52 L52,56 L57,50 L62,54 L67,51 L72,53", INK, 3.0, "round"),
@@ -65,23 +65,23 @@ ICONS["PixelLog"] = [
     fill(circle(72, 53, 2.6), RED),
 ]
 
-# PixelSoma: a red source with three radio arcs spreading up and to the right.
-ICONS["PixelSoma"] = [
+# mbSoma: a red source with three radio arcs spreading up and to the right.
+ICONS["mbSoma"] = [
     stroke("M39,57 A12,12 0 0 1 51,69", INK, 4.2, "round"),
     stroke("M39,46 A23,23 0 0 1 62,69", INK, 4.2, "round", 0.75),
     stroke("M39,35 A34,34 0 0 1 73,69", INK, 4.2, "round", 0.5),
     fill(circle(39, 69, 5), RED),
 ]
 
-# PixelAir: overlapping channel humps like its Wi-Fi chart; this phone's network in red.
-ICONS["PixelAir"] = [
+# mbAir: overlapping channel humps like its Wi-Fi chart; this phone's network in red.
+ICONS["mbAir"] = [
     stroke("M31,73 H77", INK, 2.2, "round"),
     stroke("M31,73 L37,47 L53,47 L59,73", MUTED, 3.2, "round", 0.55),
     stroke("M44,73 L50,35 L66,35 L72,73", INK, 3.2, "round"),
     stroke("M59,73 L63,57 L73,57 L77,73", RED, 3.2, "round"),
 ]
 
-# PixelClock: a dial timer, the time left as a red wedge from twelve o'clock, with hour ticks.
+# mbClock: a dial timer, the time left as a red wedge from twelve o'clock, with hour ticks.
 def _ticks(r0, r1, which):
     import math
     out = []
@@ -91,7 +91,7 @@ def _ticks(r0, r1, which):
                    f"L{54 + r1 * math.sin(a):.2f},{54 - r1 * math.cos(a):.2f}")
     return " ".join(out)
 
-ICONS["PixelClock"] = [
+ICONS["mbClock"] = [
     stroke(circle(54, 54, 24), MUTED, 1.2, mono_alpha=0.5),
     fill("M54,54 V30 A24,24 0 0 1 74.78,66 z", RED),
     stroke(_ticks(26.5, 31.5, [0, 3, 6, 9]), INK, 2.4, "round"),
@@ -99,15 +99,15 @@ ICONS["PixelClock"] = [
     fill(circle(54, 54, 3), INK),
 ]
 
-# PixelHome: a house drawn in two strokes, with a red door.
-ICONS["PixelHome"] = [
+# mbHome: a house drawn in two strokes, with a red door.
+ICONS["mbHome"] = [
     stroke("M32,53 L54,33 L76,53", INK, 3.6, "round"),
     stroke("M38,48 V74 H70 V48", INK, 3.6, "round"),
     fill(rrect(50, 59, 8, 15, 1.2), RED),
 ]
 
-# PixelNotes: a Newton-style notepad, handwriting on ruled lines, the pen's last dot in red.
-ICONS["PixelNotes"] = [
+# mbNotes: a Newton-style notepad, handwriting on ruled lines, the pen's last dot in red.
+ICONS["mbNotes"] = [
     stroke("M32,48 H76", MUTED, 1.3, mono_alpha=0.5),
     stroke("M32,62 H76", MUTED, 1.3, mono_alpha=0.5),
     stroke("M32,76 H76", MUTED, 1.3, mono_alpha=0.5),
@@ -116,8 +116,8 @@ ICONS["PixelNotes"] = [
     fill(circle(62, 39, 2.6), RED),
 ]
 
-# PixelCal: a week at a glance, seven ruled columns, a few booked blocks, and a red now-line.
-ICONS["PixelCal"] = (
+# mbCal: a week at a glance, seven ruled columns, a few booked blocks, and a red now-line.
+ICONS["mbCal"] = (
     [stroke("M30,38 H79", INK, 2.0)]
     + [stroke(f"M{30 + 7 * i},40 V76", MUTED, 1.0, mono_alpha=0.5) for i in range(1, 7)]
     + [
@@ -133,8 +133,8 @@ ICONS["PixelCal"] = (
     ]
 )
 
-# PixelDrawer: an open drawer with cards of text standing in it, the newest one red.
-ICONS["PixelDrawer"] = [
+# mbDrawer: an open drawer with cards of text standing in it, the newest one red.
+ICONS["mbDrawer"] = [
     fill(rrect(40, 30, 24, 26, 2), MUTED, mono_alpha=0.45),
     stroke("M45,37 H59 M45,42 H56", PAPER, 1.6, mono_alpha=0.0),
     fill(rrect(46, 36, 24, 20, 2), RED),
@@ -144,8 +144,8 @@ ICONS["PixelDrawer"] = [
     stroke("M47,67 H61", INK, 3.4, "round"),
 ]
 
-# PixelGopher: a gopher menu, three items each with its folder mark, the one you're on in red.
-ICONS["PixelGopher"] = [
+# mbGopher: a gopher menu, three items each with its folder mark, the one you're on in red.
+ICONS["mbGopher"] = [
     s for y, color in ((41, INK), (54, RED), (67, INK)) for s in (
         fill(f"M34,{y - 4.5} L41,{y} L34,{y + 4.5} z", color, mono_alpha=1.0 if color == RED else 0.6),
         stroke(f"M47,{y} H{76 if y != 67 else 66}", color, 3.6, "round", 1.0 if color == RED else 0.6),

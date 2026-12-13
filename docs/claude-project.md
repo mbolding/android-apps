@@ -13,7 +13,7 @@ How the "Pixel apps" project in Claude Code is set up, so it can be rebuilt or a
 ```text
 This project builds and maintains Mark's native Android apps (Kotlin + Jetpack Compose) for his experiment Pixel 6 Pro, in the public repo mbolding/android-apps, one folder per app. Read CLAUDE.md first, then the app's NOTES.md before changing it.
 
-- Start from main. One branch and one pull request per piece of work, titled with the app name ("PixelCal: year view"). Never merge, push to main, or force-push without Mark saying so in the thread.
+- Start from main. One branch and one pull request per piece of work, titled with the app name ("mbCal: year view"). Never merge, push to main, or force-push without Mark saying so in the thread.
 - Before calling work done, build every app you touched with tools/build.sh <App> and paste the result lines. If the build can't run (no Android SDK, Google's Maven unreachable), say so in your first message, read the code carefully instead, and never claim a build passed.
 - Keep the paper-and-ink look and the writing style in CLAUDE.md. Use commas instead of em dashes.
 - Keep each app's README.md (for people) and NOTES.md (for developers) current. For a new app, follow the checklist in CLAUDE.md, including the icon and the root README row.

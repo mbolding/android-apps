@@ -4,18 +4,18 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 
 | App | What it does |
 |---|---|
-| [PixelGauss](PixelGauss/) | Magnetometer gaussmeter: live \|B\| and X/Y/Z, tare, preset scales, vector projections, CSV logging, plus a list of every sensor on the phone |
-| [PhonePad](PhonePad/) | Bluetooth macro keyboard: a 3 x 4 grid of labeled keys that send key combos, text, media keys or open apps on a paired computer, with nothing to install on the computer |
-| [PixelInfo](PixelInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
-| [PixelLog](PixelLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
-| [PixelSoma](PixelSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
-| [PixelAir](PixelAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
-| [PixelClock](PixelClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
-| [PixelHome](PixelHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
-| [PixelNotes](PixelNotes/) | Newton-style notepad: handwriting on ruled lines turned into text on the phone, scrub to erase, and Assist through PixelHome |
-| [PixelCal](PixelCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
-| [PixelDrawer](PixelDrawer/) | Port of the Mac's Text Drawer: keep pieces of text from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |
-| [PixelGopher](PixelGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
+| [mbGauss](mbGauss/) | Magnetometer gaussmeter: live \|B\| and X/Y/Z, tare, preset scales, vector projections, CSV logging, plus a list of every sensor on the phone |
+| [mbPad](mbPad/) | Bluetooth macro keyboard: a 3 x 4 grid of labeled keys that send key combos, text, media keys or open apps on a paired computer, with nothing to install on the computer |
+| [mbInfo](mbInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
+| [mbLog](mbLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
+| [mbSoma](mbSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
+| [mbAir](mbAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
+| [mbClock](mbClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
+| [mbHome](mbHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
+| [mbNotes](mbNotes/) | Newton-style notepad: handwriting on ruled lines turned into text on the phone, scrub to erase, and Assist through mbHome |
+| [mbCal](mbCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
+| [mbDrawer](mbDrawer/) | Port of the Mac's Text Drawer: keep pieces of text from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |
+| [mbGopher](mbGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 
@@ -23,7 +23,7 @@ Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 
 Open an app's folder in Android Studio (File > Open), let Gradle sync, plug in the phone with USB debugging on, and press Run. Each app's README has the details.
 
-From a terminal, `tools/build.sh` builds every app (or `tools/build.sh PixelCal` just one) and prints a line per app.
+From a terminal, `tools/build.sh` builds every app (or `tools/build.sh mbCal` just one) and prints a line per app.
 
 ## Working with Claude
 
