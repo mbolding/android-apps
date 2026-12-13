@@ -12,7 +12,7 @@ All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to
 
 | Station | Stream | Titles |
 |---|---|---|
-| Radio Swiss Classic | `stream.srg-ssr.ch/m/rsc_de/aacp_96` (AAC 96k) | none |
+| Radio Swiss Classic | `stream.srg-ssr.ch/srgssr/rsc_de/aac/96` (AAC 96k) | none |
 | WQXR | `stream.wqxr.org/wqxr` (MP3) | ICY |
 | BBC Radio 3 | BBC worldwide HLS on akamaized.net, 96k (`hls = true`) | none |
 | Worldwide FM | `worldwide-fm.radiocult.fm/stream` (MP3 320k) | ICY |
@@ -25,6 +25,7 @@ All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to
 | tilde.radio | `azuracast.tilderadio.org/listen/tilderadio/320k.mp3` | ICY |
 | Vintage ROKiT (5) | `http://streamingNN.liveboxstream.uk:PORT/stream` | ICY |
 
+- **Swiss Classic:** the older `/m/rsc_de/aacp_96` address redirects from HTTPS to plain HTTP, which ExoPlayer refuses (302 error on the phone). The `/srgssr/` address redirects HTTPS to HTTPS and plays.
 - **BBC:** the `ww` (worldwide) pool plays outside the UK. The UK-only pools need a UK IP. BBC changes these URLs from time to time; if Radio 3 stops, look for the current `as-hls-ww-live` address.
 - **Vintage ROKiT** (rokradio.com) has 17 channels. Its page lists them by IP and port (`data-stream="149.255.60.195:8256"`). The IPs map to hostnames: .193 is streaming04, .194 is streaming05, .195 is streaming06. They only speak plain HTTP, so `res/xml/network_security_config.xml` allows cleartext for `liveboxstream.uk` and nothing else.
 - **NTS:** `https://www.nts.live/api/v2/live` returns `results[]` with `channel_name` ("1"/"2") and `now.broadcast_title`. Polled every minute, only while an NTS channel is the one shown.

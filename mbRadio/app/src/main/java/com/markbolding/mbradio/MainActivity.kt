@@ -102,7 +102,7 @@ val STATIONS = listOf(
     // Classical
     Station(
         "swissclassic", "Radio Swiss Classic", "Bern, Switzerland", "Classical",
-        "https://stream.srg-ssr.ch/m/rsc_de/aacp_96", "https://www.radioswissclassic.ch/",
+        "https://stream.srg-ssr.ch/srgssr/rsc_de/aac/96", "https://www.radioswissclassic.ch/",
         note = "Classical music, little talk",
     ),
     Station(
