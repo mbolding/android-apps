@@ -73,6 +73,16 @@ ICONS["mbSoma"] = [
     fill(circle(39, 69, 5), RED),
 ]
 
+# mbRadio: an old table radio, speaker grille on the left, a tuning dial with a red needle.
+ICONS["mbRadio"] = [
+    stroke(rrect(31, 43, 46, 30, 5), INK, 3),
+    stroke("M60,43 L71,31", INK, 2.4, "round", 0.75),
+    stroke("M37,52 H50 M37,58 H50 M37,64 H50", MUTED, 2.4, "round", 0.55),
+    stroke(circle(64, 58, 7), INK, 2.4),
+    stroke("M64,58 L68,52", RED, 2.6, "round"),
+    fill(circle(64, 58, 1.8), RED),
+]
+
 # mbAir: overlapping channel humps like its Wi-Fi chart; this phone's network in red.
 ICONS["mbAir"] = [
     stroke("M31,73 H77", INK, 2.2, "round"),
