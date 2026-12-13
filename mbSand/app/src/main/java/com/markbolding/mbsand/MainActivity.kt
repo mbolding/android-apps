@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        sand.onResume()
         sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -177,6 +178,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     override fun onPause() {
         super.onPause()
         sensors.unregisterListener(this)
+        sand.saveNow()
+        sand.onPause()
     }
 
     // The raw accelerometer, not the gravity sensor, so a shake sloshes things about.

@@ -1,37 +1,37 @@
 # mbSand: developer notes
 
-A falling-sand toy. Package `com.markbolding.mbsand`. AGP 9.5.3 / Gradle 9.6.0. No permissions, no extra libraries, all physics written here.
+A sand, water and mercury toy. Package `com.markbolding.mbsand`. AGP 9.5.3 / Gradle 9.6.0. No permissions, no extra libraries, all physics written here. Needs OpenGL ES 3.1 (compute shaders), which every recent phone has.
 
 ## Files
-- `Sim.kt`: the simulation and the pixel renderer. A grid of one byte per cell (`EMPTY`, `SAND`, `WATER`, `MERCURY`, `INK`) plus a shade byte for colour variety, and a list of particles in flight.
-- `SandView.kt`: a `SurfaceView` with its own `HandlerThread`. That thread runs a `Choreographer` frame callback, steps the simulation, draws the grid into a bitmap and posts it with `lockHardwareCanvas`. The UI thread only records touches.
+- `SandView.kt`: a `GLSurfaceView` (EGL ES 3, context kept on pause) that is also its renderer. Runs the simulation and the drawing on the GL thread; the UI thread only records touches. Holds the tuning constants, touch handling, ink, pour, kill, compaction and save/load.
+- `Shaders.kt`: all GLSL. The compute passes (P2G, grid, cohesion, G2P, kill) and the drawing (splat, compose).
 - `MainActivity.kt`: the look block, the accelerometer, and the Compose chrome (material picker, tools, tilt, drop, clear, theme).
 
-## The simulation
-- **Grid:** 240 cells across (about 6 px each on the Pixel 6 Pro), height to match the box. 480 grid steps a second, run as a fixed timestep from the frame time, so it's the same speed at 60 or 120 Hz.
-- **Any-way gravity:** the gravity angle falls between two of the eight neighbour directions. Each cell picks one of the two at random in proportion to how close the angle is, then tries down, then the two diagonals either side of it, then (liquids) the two sideways directions. So tilting is smooth instead of snapping in 45° steps. Cells are visited furthest-along-gravity first.
-- **Flatness:** the share of steps that run is set by how much of gravity lies in the plane of the screen. Flat on a table almost no steps run, so things barely move, and the CPU rests.
-- **Materials:** sand only goes down or diagonally (45° heaps). Water also slides sideways up to 5 cells, stopping over a drop. Mercury falls two cells a step, swaps down through water (and sand through water at 35%), and only slides sideways into cells that touch at least one other mercury cell besides itself, which keeps it in puddles and beads. Mercury rests on sand without soaking in; sand floats on mercury.
-- **Chunks:** the grid is split into 16 x 16 chunks. A chunk is only stepped if something in or next to it changed in the last step. Settled heaps cost nothing. The water surface jitters, so its chunks stay awake.
-- **No double moves:** a cell is stamped with the step number when it moves. (A two-value parity stamp left stale marks on newly placed cells, which then got stuck asleep in mid-air.)
-- **Particles:** a grain with two empty cells below it leaves the grid and becomes a particle with a velocity, so falls accelerate. Grains a finger throws are particles too. Each step they get gravity, a little drag, a speed limit of 4 cells, and a ray-march so they can't pass through walls. Where they hit something they rejoin the grid in the last empty cell, or a neighbour. Up to 5,000 at once; past that, grains fall as plain grid moves.
-- **Fingers:** push treats each finger as a solid disc (radius 13 cells). Cells inside it are moved out along the line from the disc's centre, leaned towards the finger's motion. Slow fingers shove material to the first empty cell beyond the disc, or if buried, up to the surface above; fast fingers throw it as particles with the finger's velocity. The disc blocks flow while the finger is down. Positions between touch samples are filled in so a fast swipe sweeps a continuous path.
-- **Nothing is lost:** any grain with nowhere to go (a stuck particle, a full particle list, ink drawn over it, settling before a save) goes through `relocate`: right there, else up the column to the surface, else the nearest empty cell found by widening square rings. The first version threw away particles stuck for 60 steps, which lost sand when pushing through deep piles or tilting (Mark noticed, 2026-12-12). The log line prints the totals of each material so this is easy to check.
-- **Saving:** on `surfaceDestroyed` (leaving the app) particles are settled and the grid written to `files/sand.bin`. A different grid height on load is lined up on the bottom edge.
+## The simulation: MLS-MPM
+Moving least squares material point method (Hu et al. 2018, the Taichi `mpm88` layout), with APIC velocities. The first version was a falling-sand cellular automaton; Mark asked for nicer physics on 2026-12-12 and this replaced it.
+
+- **Box units:** the box is 1 wide and `hd` tall, y down. Grid `GW` = 72 cells across, height to match. Quadratic B-spline weights over 3 x 3 nodes.
+- **Particles:** up to 40,000, 16 floats each in one SSBO: position, velocity, affine matrix C, deformation gradient F (sand), J (liquids), material, shade.
+- **Each substep:** P2G (particles scatter mass and momentum to the grid with fixed-point `atomicAdd`, scale 2^20, since GLES has no float atomics), grid update (momentum to velocity, gravity, fingers, ink, walls), cohesion (mercury only), G2P (gather velocity and C, move particles, update F or J). Substep length is at most 0.4 ms and at most 40 a frame; about 39 substeps at 60 Hz.
+- **Sand:** Hencky (log strain) elasticity with Drucker-Prager plasticity (Klár et al. 2016), via a closed-form 2 x 2 SVD. Friction angle 50° in the model gives piles of about 30°, MPM spreads a bit. Pulling apart resets F, so dry sand has no cohesion. Walls apply Coulomb friction in proportion to the sand share of a node so heaps grip the floor.
+- **Water:** weakly compressible, pressure `KW (J - 1)`. J is clamped to [0.6, 1.0], so it never pulls (no tension), which makes it splash apart.
+- **Mercury:** density 3, the same equation of state with a stiffer K, J allowed up to 1.05. Surface tension is a grid pass after the grid update: each node with mercury gets a velocity kick of `COH_M` times its mercury share times the gradient of grid mercury mass (central differences). It has to live on the grid: an earlier try that added the force to particle velocity in G2P hid the squeeze from J, so the pressure never pushed back and mercury collapsed into tiny dense dots.
+- **Fingers:** moving discs (radius 0.045 box widths) in the grid update. Relative velocity into the disc is removed and nodes inside are pushed out, so material is shoved and carried along.
+- **Ink:** a mask texture at 4 texels per grid cell, drawn by `paintInk`. Grid nodes near ink are marked solid (velocity zero). Particles that end up inside ink are nudged "up" against gravity.
+- **Tilt:** accelerometer smoothed, x and y become gravity in the screen plane, with a small dead zone so a phone flat on a table doesn't drift.
+- **Conservation:** material only changes by pour, drop, erase (the kill pass, counted with atomic counters) and clear. The log line prints the totals of each material every 3 seconds.
+- **Saving:** on pause the particles are read back and written to `files/mpm.bin` (version 2). The older `sand.bin` from the automaton is ignored.
 
 ## Drawing
-- The grid is drawn into an `IntArray`, copied to a 240-wide bitmap and scaled up with filtering off, so cells stay crisp.
-- Water gets a light line on cells whose "up" neighbour is empty.
-- Mercury's shine is a fake normal: over a 5 x 5 patch, the direction its neighbours thin out, lit from the upper left. Edges facing the light go bright with a specular kick, edges facing away go dark, the inside stays mid grey. Fully surrounded cells skip the patch.
-- A frame is only drawn when something moved, the theme changed, or particles are flying.
+- Particles are splatted as points into a half-resolution RGBA8 texture, additive: R sand, G water, B mercury.
+- A full-screen compose pass turns that into colour: sand with hashed grains (darker where wet), water blue with lighter edges, mercury as chrome with a normal from the density gradient and a specular highlight. Ink drawn on top. The density texture's rows are bottom-up, so the compose shader flips v.
 
-## Speed (2026-12-12, Pixel 6 Pro with Smooth Display off, so 60 Hz)
-- Without help the scheduler left the thread on a slow core: 5 ms just to colour the pixels. A `PerformanceHintManager` session, reporting each frame's work against a 6 ms target, gets it a fast enough core: about 0.6 ms to draw and 3 to 5 ms to simulate 8 steps with water moving.
-- If a frame's steps pass 9 ms (everything sliding at once after a big tilt), the rest are skipped, a moment of slow motion instead of a dropped frame. A test that spun gravity round once every 10 seconds held 60 fps with totals unchanged.
-- `adb logcat -s mbSand` prints frames a second, work per frame, particles in flight, chunks awake and the amount of each material every 3 seconds.
+## Speed (2026-12-13, Pixel 6 Pro, Smooth Display off, so 60 Hz)
+- 60 fps with 7,500 particles (the starting scene) at about 39 substeps a frame and 15 ms of CPU a frame, mostly the driver.
+- `adb logcat -s mbSand` prints frames a second, substeps, CPU time, particle count and the amount of each material.
 
 ## Ideas
-- A slightly lower angle of repose for sand (real dry sand is about 34°, the grid gives 45°).
-- Wet sand that clumps and holds steeper slopes.
-- Splashes when fast particles land in water.
-- More materials: oil that floats on water, salt that dissolves, a heat source.
+- Two-way sand and water coupling (sand soaking up water, mud).
+- Lower sand friction under water.
+- Run at 120 Hz with fewer substeps per frame.
+- More materials: oil that floats on water, jelly, snow.
