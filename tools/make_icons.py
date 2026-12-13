@@ -83,6 +83,15 @@ ICONS["mbRadio"] = [
     fill(circle(64, 58, 1.8), RED),
 ]
 
+# mbCat: a cat's head in ink inside red viewfinder corners, like a detection box.
+ICONS["mbCat"] = [
+    stroke("M33,42 V33 H42 M66,33 H75 V42 M75,66 V75 H66 M42,75 H33 V66", RED, 2.6, "round"),
+    stroke("M42,55 L43,40 L50.5,47 Q54,46 57.5,47 L65,40 L66,55 A12,11.5 0 0 1 42,55 z", INK, 3.2, "round"),
+    fill(circle(49.5, 55, 1.8), INK),
+    fill(circle(58.5, 55, 1.8), INK),
+    stroke("M52.5,60.5 L54,61.8 L55.5,60.5", MUTED, 1.6, "round", 0.6),
+]
+
 # mbAir: overlapping channel humps like its Wi-Fi chart; this phone's network in red.
 ICONS["mbAir"] = [
     stroke("M31,73 H77", INK, 2.2, "round"),
