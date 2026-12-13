@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build one app, several, or all of them:  tools/build.sh [PixelCal PixelDrawer ...]
+# Build one app, several, or all of them:  tools/build.sh [mbCal mbDrawer ...]
 # Each app is its own Gradle project, so this runs ./gradlew assembleDebug in each folder
 # and prints one line per app. Logs go to /tmp/build-<App>.log.
 cd "$(dirname "$0")/.." || exit 1
