@@ -30,7 +30,7 @@ const val INK = 4
 private val DX = intArrayOf(1, 1, 0, -1, -1, -1, 0, 1)
 private val DY = intArrayOf(0, 1, 1, 1, 0, -1, -1, -1)
 
-private const val MAXP = 20000      // grains in flight at once
+private const val MAXP = 5000       // grains in flight at once (more falls as plain grid moves)
 private const val PG = 0.06f        // particle gravity, cells per step per step at 1 g
 private const val VMAX = 4f         // particle speed limit, cells per step
 private const val SLOW = 0.15f      // finger speed (cells per step) below which a push shoves instead of throws
@@ -402,7 +402,7 @@ class Sim(val w: Int, val h: Int) {
 
     private fun spawn(x: Float, y: Float, svx: Float, svy: Float, m: Int, sh: Byte) {
         if (np >= MAXP) {
-            place(x, y, m.toByte(), sh)
+            relocate(x, y, m.toByte(), sh)
             return
         }
         px[np] = x.coerceIn(0f, w - 0.01f)
@@ -444,13 +444,23 @@ class Sim(val w: Int, val h: Int) {
         return false
     }
 
-    private fun placeNear(fx: Float, fy: Float, m: Byte, sh: Byte, r: Int): Boolean {
+    /**
+     * Find room for material that has none: right here, else up the column to the surface, else
+     * the nearest empty cell anywhere. Only fails when the box is completely full.
+     */
+    private fun relocate(fx: Float, fy: Float, m: Byte, sh: Byte): Boolean {
+        if (place(fx, fy, m, sh)) return true
+        if (placeAlong(fx, fy, upX(), upY(), m.toInt(), sh, w + h)) return true
         val ix = fx.toInt().coerceIn(0, w - 1)
         val iy = fy.toInt().coerceIn(0, h - 1)
-        for (rr in 2..r) for (yy in iy - rr..iy + rr) for (xx in ix - rr..ix + rr) {
-            if (free(xx, yy)) {
-                set(xx, yy, m, sh)
-                return true
+        for (r in 2..max(w, h)) {
+            for (dx in -r..r) {
+                if (free(ix + dx, iy - r)) { set(ix + dx, iy - r, m, sh); return true }
+                if (free(ix + dx, iy + r)) { set(ix + dx, iy + r, m, sh); return true }
+            }
+            for (dy in -r + 1 until r) {
+                if (free(ix - r, iy + dy)) { set(ix - r, iy + dy, m, sh); return true }
+                if (free(ix + r, iy + dy)) { set(ix + r, iy + dy, m, sh); return true }
             }
         }
         return false
@@ -500,12 +510,15 @@ class Sim(val w: Int, val h: Int) {
                 continue
             }
             // Nowhere to land yet (it came down on something busy): wait a moment, then look wider.
+            // Never thrown away, so nothing is lost.
             px[k] = lx; py[k] = ly; vx[k] = 0f; vy[k] = 0f
             plife[k]++
-            if (plife[k] > 60) {
-                placeNear(lx, ly, pm[k], psh[k], 6)
-                removeP(k)
-                continue
+            if (plife[k] > 20) {
+                if (relocate(lx, ly, pm[k], psh[k])) {
+                    removeP(k)
+                    continue
+                }
+                plife[k] = 0
             }
             k++
         }
@@ -631,32 +644,59 @@ class Sim(val w: Int, val h: Int) {
         }
     }
 
+    private val displaced = IntArray(1024)
+    private val displacedM = ByteArray(1024)
+    private val displacedS = ByteArray(1024)
+
     /** Draw ink walls (m = INK) or rub out everything (m = EMPTY) in a disc. */
     fun paint(cx: Float, cy: Float, r: Float, m: Int) {
         val x0 = max(0, (cx - r).toInt()); val x1 = min(w - 1, (cx + r).toInt())
         val y0 = max(0, (cy - r).toInt()); val y1 = min(h - 1, (cy + r).toInt())
         if (x0 > x1 || y0 > y1) return
         val r2 = r * r
+        var moved = 0
         for (y in y0..y1) for (x in x0..x1) {
             val dx = x + 0.5f - cx
             val dy = y + 0.5f - cy
             if (dx * dx + dy * dy > r2) continue
             val j = y * w + x
+            val old = cell[j].toInt()
+            // Ink pushes material out of the way rather than wiping it out.
+            if (m == INK && old != EMPTY && old != INK && moved < displaced.size) {
+                displaced[moved] = j
+                displacedM[moved] = cell[j]
+                displacedS[moved] = shade[j]
+                moved++
+            }
             cell[j] = m.toByte()
             shade[j] = (rnd() and 3).toByte()
         }
         wakeBox(x0, y0, x1, y1)
-        var k = 0
-        while (k < np) {
-            val dx = px[k] - cx
-            val dy = py[k] - cy
-            if (dx * dx + dy * dy < r2) removeP(k) else k++
+        for (k in 0 until moved) {
+            val j = displaced[k]
+            relocate((j % w) + 0.5f, (j / w) + 0.5f, displacedM[k], displacedS[k])
+        }
+        if (m == EMPTY) {
+            var k = 0
+            while (k < np) {
+                val dx = px[k] - cx
+                val dy = py[k] - cy
+                if (dx * dx + dy * dy < r2) removeP(k) else k++
+            }
         }
     }
 
     // -----------------------------------------------------------------------
     // Scenes
     // -----------------------------------------------------------------------
+
+    /** How much of each material there is, in the grid and in flight. For checking nothing is lost. */
+    fun totals(): IntArray {
+        val t = IntArray(5)
+        for (c in cell) t[c.toInt()]++
+        for (k in 0 until np) t[pm[k].toInt()]++
+        return t
+    }
 
     fun clear() {
         cell.fill(0)
@@ -795,7 +835,7 @@ class Sim(val w: Int, val h: Int) {
     /** Grains in flight land where they are, so nothing is lost when the app goes away. */
     fun settle() {
         for (k in 0 until np) {
-            if (!place(px[k], py[k], pm[k], psh[k])) placeNear(px[k], py[k], pm[k], psh[k], 6)
+            relocate(px[k], py[k], pm[k], psh[k])
         }
         np = 0
     }

@@ -30,6 +30,7 @@ const val ERASE = 2
 
 private const val GRID_W = 240           // cells across; each is about 6 px on the Pixel 6 Pro
 private const val STEPS_PER_SEC = 480f   // grid steps a second, 4 a frame at 120 Hz
+private const val STEP_BUDGET_NS = 9_000_000L
 private const val PUSH_R = 13f           // finger radius in cells, about 5 mm
 private const val POUR_R = 6f
 private const val INK_R = 2.6f
@@ -241,9 +242,15 @@ class SandView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         }
         if (tilt) s.setGravity(gravX, gravY) else s.setGravity(0f, 1f)
         fingers(s, max(n, 1))
-        repeat(n) {
+        // If the steps run long (everything sliding at once), skip the rest: a moment of slow
+        // motion looks better than a dropped frame.
+        for (k in 0 until n) {
             s.step()
             s.stepParticles()
+            if (SystemClock.elapsedRealtimeNanos() - t0 > STEP_BUDGET_NS) {
+                stepAcc = 0f
+                break
+            }
         }
         val t1 = SystemClock.elapsedRealtimeNanos()
         draw(s)
@@ -333,8 +340,9 @@ class SandView(context: Context) : SurfaceView(context), SurfaceHolder.Callback,
         if (statT == 0L) statT = now
         if (now - statT > 3_000_000_000L) {
             val fps = statFrames * 1e9 / (now - statT)
-            Log.d("mbSand", "%.0f fps, %.2f ms a frame (%.2f simulating, %.2f drawing pixels), %d in flight, %d chunks awake".format(
-                fps, statNs / 1e6 / statFrames, statSim / 1e6 / statFrames, statRender / 1e6 / statFrames, sim?.np ?: 0, sim?.activeChunks ?: 0))
+            val t = sim?.totals() ?: IntArray(5)
+            Log.d("mbSand", "%.0f fps, %.2f ms a frame (%.2f simulating, %.2f drawing pixels), %d in flight, %d chunks awake, sand %d water %d mercury %d".format(
+                fps, statNs / 1e6 / statFrames, statSim / 1e6 / statFrames, statRender / 1e6 / statFrames, sim?.np ?: 0, sim?.activeChunks ?: 0, t[SAND], t[WATER], t[MERCURY]))
             statSim = 0L
             statRender = 0L
             statFrames = 0
