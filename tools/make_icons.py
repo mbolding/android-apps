@@ -162,6 +162,16 @@ ICONS["mbGopher"] = [
     )
 ]
 
+# mbSand: a dune of sand with a bead of mercury on it and grains still falling, one red.
+ICONS["mbSand"] = [
+    fill("M28,76 C38,58 48,50 56,52 C64,54 70,64 80,76 Z", INK, mono_alpha=0.55),
+    fill(circle(65, 50, 6.5), MUTED, mono_alpha=0.9),
+    fill(circle(63, 48, 2), PAPER, mono_alpha=0.0),
+    fill(circle(48, 30, 2.2), INK, mono_alpha=0.8),
+    fill(circle(44, 39, 2.2), INK, mono_alpha=0.8),
+    fill(circle(52, 40, 2.2), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

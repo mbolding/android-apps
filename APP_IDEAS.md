@@ -17,6 +17,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbDrawer:** port of the Mac's Text Drawer widget (my_web_clocks): text from the Share sheet, a Quick Settings tile or a drop kept as cards, plus a home-screen widget (written 2026-12-05, being tested)
 - **mbGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
 - **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12, being tested)
+- **mbSand:** falling-sand toy with sand, water and mercury, pushed with a finger or poured by tilting, plus ink walls (written 2026-12-12, being tested)
 
 ## Next, in order
 
