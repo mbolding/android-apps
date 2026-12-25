@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_label">Text drawer</string>
-    <string name="widget_description">Your last twenty pieces of text; tap one to copy it</string>
+    <string name="widget_label">Drawer</string>
+    <string name="widget_description">Your last twenty pieces of text and pictures; tap one to copy it</string>
     <color name="widget_paper">#FFFFFFF8</color>
     <color name="widget_ink">#FF111111</color>
     <color name="widget_muted">#FF77756C</color>

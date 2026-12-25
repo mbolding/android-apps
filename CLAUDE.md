@@ -47,6 +47,7 @@ Every app shares one look. Copy the look block from the top of a recent app's `M
 - Assignments as the last statement of a `when` branch inside a lambda with an inferred type can fail to compile. Give the lambda a `(…) -> Unit` type or use if/else.
 - A property `var host` makes a JVM setter `setHost`, which clashes with a function you name `setHost(...)`.
 - Use `rememberUpdatedState` for callbacks used inside `pointerInput(Unit)`.
+- Widget layouts can't contain a plain `View` (use an empty `FrameLayout` for a hairline), or the home screen says "Can't load widget". Check a widget on a home screen, since the build won't catch it.
 - Give each LazyColumn item a single root (wrap several children in a Column).
 - Verify library package names against the library's samples rather than memory. ML Kit Digital Ink 19.0.0 is `com.google.mlkit.vision.digitalink.recognition`.
 - On Android 17, `ACTION_PROCESS_TEXT` (the select-text menu) didn't show third-party apps on this phone. Use the Share sheet (`ACTION_SEND`) instead.

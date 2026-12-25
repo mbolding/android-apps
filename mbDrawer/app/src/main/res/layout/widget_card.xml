@@ -8,6 +8,15 @@
     android:paddingTop="7dp"
     android:paddingBottom="7dp">
 
+    <ImageView
+        android:id="@+id/picture"
+        android:layout_width="wrap_content"
+        android:layout_height="64dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="picture"
+        android:scaleType="fitStart"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/text"
         android:layout_width="match_parent"

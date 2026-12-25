@@ -42,7 +42,8 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <View
+    <!-- A hairline. Not a plain View: widgets can't have one, and the whole widget fails to load. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1px"
         android:layout_marginTop="6dp"
@@ -68,7 +69,7 @@
             android:fontFamily="serif"
             android:gravity="center"
             android:padding="8dp"
-            android:text="Share text to Drawer from any app, or copy it and press paste."
+            android:text="Share text or a picture to Drawer from any app, or copy it and press paste."
             android:textColor="@color/widget_muted"
             android:textSize="13sp"
             android:textStyle="italic" />

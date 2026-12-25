@@ -1,8 +1,14 @@
 package com.markbolding.pixeldrawer
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.ImageDecoder
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -11,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,8 +44,11 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
@@ -48,7 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // ===========================================================================
 // Shared look
@@ -193,19 +206,40 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
         confirmClear = false
     }
 
+    val scope = rememberCoroutineScope()
+
+    /** Copy pictures in, off the main thread, with the first one ending up on top. */
+    fun takePictures(uris: List<Uri>, done: () -> Unit = {}) {
+        scope.launch {
+            val names = withContext(Dispatchers.IO) { uris.map { Pictures.keep(ctx, it) } }
+            names.filterNotNull().reversed().forEach { Cards.addPicture(ctx, it, null) }
+            if (names.any { it == null }) Toast.makeText(ctx, "A picture couldn't be read", Toast.LENGTH_SHORT).show()
+            done()
+        }
+    }
+
     fun paste() {
+        val pictures = Pictures.onClipboard(ctx)
+        if (pictures.isNotEmpty()) return takePictures(pictures)
         val text = clipboardText(ctx)
         if (text == null) Toast.makeText(ctx, "Nothing copied to paste", Toast.LENGTH_SHORT).show()
         else Cards.add(ctx, text, null)
     }
 
-    // Text dragged in from another app, side by side in split screen, like dropping on the Mac's tab.
+    // Text or pictures dragged in from another app, side by side in split screen, like dropping on the Mac's tab.
     val dropTarget = remember {
         object : DragAndDropTarget {
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 dropping = false
                 val clip = event.toAndroidDragEvent().clipData ?: return false
                 if (clip.itemCount == 0) return false
+                // Asking for the right to read what was dropped has to come first.
+                val rights = ctx.findActivity()?.requestDragAndDropPermissions(event.toAndroidDragEvent())
+                val pictures = Pictures.inClip(ctx, clip)
+                if (pictures.isNotEmpty()) {
+                    takePictures(pictures) { rights?.release() }
+                    return true
+                }
                 val text = try {
                     clip.getItemAt(0).coerceToText(ctx)?.toString()
                 } catch (e: Exception) {
@@ -232,7 +266,7 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
         Modifier
             .fillMaxSize()
             .dragAndDropTarget(
-                shouldStartDragAndDrop = { e -> e.mimeTypes().any { it.startsWith("text/") } },
+                shouldStartDragAndDrop = { e -> e.mimeTypes().any { it.startsWith("text/") || it.startsWith("image/") } },
                 target = dropTarget,
             )
             .then(if (dropping) Modifier.border(2.dp, pal.accent) else Modifier)
@@ -272,9 +306,9 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(8.dp))
-            Hint("Select text in any app, tap Share, and choose Drawer.")
+            Hint("Share text or a picture from any app and choose Drawer.")
             Hint("Or press paste here, or add the Paste to Drawer tile to Quick Settings.")
-            Hint("In split screen, drag text onto this window.")
+            Hint("In split screen, drag text or a picture onto this window.")
             Hint("The last ${Cards.LIMIT} are kept, plus any you pin. Tap a card to copy it.")
             return@Column
         }
@@ -294,7 +328,7 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
                             menuOpen = menuFor == c.id,
                             onTap = {
                                 menuFor = null
-                                copyText(ctx, c.text)
+                                copyCard(ctx, c)
                                 copied = c.id
                             },
                             onLong = { menuFor = if (menuFor == c.id) null else c.id },
@@ -306,14 +340,15 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
                                 Cards.togglePin(ctx, c.id)
                                 menuFor = null
                             }
-                            ActionText("edit", pal.ink) {
-                                editing = c.id
-                                menuFor = null
+                            if (c.picture == null) {
+                                ActionText("edit", pal.ink) {
+                                    editing = c.id
+                                    menuFor = null
+                                }
                             }
                             ActionText("share", pal.ink) {
                                 menuFor = null
-                                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.text)
-                                ctx.startActivity(Intent.createChooser(send, null))
+                                shareCard(ctx, c)
                             }
                             Spacer(Modifier.weight(1f))
                             ActionText("delete", pal.accent) {
@@ -326,6 +361,56 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
                 }
             }
         }
+    }
+}
+
+fun shareCard(ctx: Context, c: Card) {
+    val send = Intent(Intent.ACTION_SEND)
+    if (c.picture == null) {
+        send.setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.text)
+    } else {
+        val uri = Pictures.uri(ctx, c.picture)
+        send.setType(ctx.contentResolver.getType(uri) ?: "image/*").putExtra(Intent.EXTRA_STREAM, uri)
+        send.clipData = ClipData.newRawUri(null, uri)
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    ctx.startActivity(
+        Intent.createChooser(send, null)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, TakeActivity::class.java)))
+    )
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/** A card's picture: small in the list, as wide as the page while its menu is open. */
+@Composable
+private fun CardPicture(name: String, large: Boolean) {
+    val ctx = LocalContext.current
+    val small by produceState<ImageBitmap?>(null, name) {
+        value = withContext(Dispatchers.IO) { Pictures.thumb(ctx, name)?.asImageBitmap() }
+    }
+    val full by produceState<ImageBitmap?>(null, name, large) {
+        value = if (!large) null else withContext(Dispatchers.IO) {
+            try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(Pictures.file(ctx, name))) { d, info, _ ->
+                    val s = 1440f / maxOf(info.size.width, info.size.height)
+                    if (s < 1f) d.setTargetSize(maxOf(1, (info.size.width * s).toInt()), maxOf(1, (info.size.height * s).toInt()))
+                }.asImageBitmap()
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+    val m = if (large) Modifier.fillMaxWidth().heightIn(max = 480.dp) else Modifier.heightIn(max = 120.dp)
+    val b = full ?: small
+    if (b == null) {
+        Box(Modifier.height(120.dp))
+    } else {
+        Image(b, "picture", m, alignment = Alignment.CenterStart, contentScale = ContentScale.Fit)
     }
 }
 
@@ -347,12 +432,16 @@ fun CardRow(c: Card, now: Long, isCopied: Boolean, menuOpen: Boolean, onTap: () 
             )
             .padding(vertical = 10.dp)
     ) {
-        Text(
-            c.text,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = if (menuOpen) Int.MAX_VALUE else 4,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (c.picture != null) {
+            CardPicture(c.picture, large = menuOpen)
+        } else {
+            Text(
+                c.text,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = if (menuOpen) Int.MAX_VALUE else 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (c.pinned) {

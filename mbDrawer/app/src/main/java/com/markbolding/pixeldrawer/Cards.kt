@@ -12,9 +12,9 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Cards: the text put in the drawer, newest first, with when it came and from which app.
+ * Cards: the text and pictures put in the drawer, newest first, with when it came and from which app.
  * Twenty are kept, plus any you pin, in a small file on the phone. Like the Mac's Text
- * Drawer, the clipboard is never watched: text only comes in when you send it here, so a
+ * Drawer, the clipboard is never watched: things only come in when you send them here, so a
  * password copied elsewhere never lands in the drawer by itself.
  */
 data class Card(
@@ -23,6 +23,8 @@ data class Card(
     val date: Long,
     val app: String?,
     val pinned: Boolean = false,
+    /** For a picture: its file's name (see [Pictures]). [text] is empty then. */
+    val picture: String? = null,
 )
 
 object Cards {
@@ -50,11 +52,13 @@ object Cards {
                     date = o.getLong("date"),
                     app = if (o.has("app")) o.getString("app") else null,
                     pinned = o.optBoolean("pinned"),
+                    picture = if (o.has("picture")) o.getString("picture") else null,
                 )
             }
         } catch (e: Exception) {
             emptyList()
         }
+        Pictures.tidy(ctx, list.mapNotNull { it.picture }.toSet())
     }
 
     /** Keep [raw] as the newest card. The same text again moves up to the top, keeping its pin. */
@@ -62,19 +66,35 @@ object Cards {
         load(ctx)
         val text = raw.trim()
         if (text.isEmpty()) return false
-        val old = list.firstOrNull { it.text == text }
-        val card = Card(text = text, date = System.currentTimeMillis(), app = app ?: old?.app, pinned = old?.pinned ?: false)
-        var unpinned = 0
-        list = (listOf(card) + list.filter { it.text != text }).filter { c ->
-            if (c.pinned) true else ++unpinned <= LIMIT
-        }
-        save(ctx)
+        put(ctx, Card(text = text, date = System.currentTimeMillis(), app = app))
         return true
     }
 
-    fun remove(ctx: Context, id: String) {
-        list = list.filter { it.id != id }
+    /** Keep a picture (a name from [Pictures.keep]) as the newest card. */
+    fun addPicture(ctx: Context, name: String, app: String?) {
+        load(ctx)
+        put(ctx, Card(text = "", date = System.currentTimeMillis(), app = app, picture = name))
+    }
+
+    private fun put(ctx: Context, new: Card) {
+        fun same(c: Card) = c.text == new.text && c.picture == new.picture
+        val old = list.firstOrNull { same(it) }
+        val card = new.copy(app = new.app ?: old?.app, pinned = old?.pinned ?: false)
+        var unpinned = 0
+        change(ctx, (listOf(card) + list.filter { !same(it) }).filter { c ->
+            if (c.pinned) true else ++unpinned <= LIMIT
+        })
+    }
+
+    private fun change(ctx: Context, new: List<Card>) {
+        val kept = new.mapNotNull { it.picture }.toSet()
+        list.mapNotNull { it.picture }.filter { it !in kept }.forEach { Pictures.letGo(ctx, it) }
+        list = new
         save(ctx)
+    }
+
+    fun remove(ctx: Context, id: String) {
+        change(ctx, list.filter { it.id != id })
     }
 
     fun togglePin(ctx: Context, id: String) {
@@ -90,8 +110,7 @@ object Cards {
     }
 
     fun clearUnpinned(ctx: Context) {
-        list = list.filter { it.pinned }
-        save(ctx)
+        change(ctx, list.filter { it.pinned })
     }
 
     fun get(ctx: Context, id: String): Card? {
@@ -108,6 +127,7 @@ object Cards {
                 put("date", c.date)
                 if (c.app != null) put("app", c.app)
                 if (c.pinned) put("pinned", true)
+                if (c.picture != null) put("picture", c.picture)
             })
         }
         try {
@@ -122,10 +142,13 @@ object Cards {
     }
 }
 
-/** Put a card's text on the clipboard. Android shows its own small note that it was copied. */
-fun copyText(ctx: Context, text: String) {
+/** Put a card's text or picture on the clipboard. Android shows its own small note that it was copied. */
+fun copyCard(ctx: Context, card: Card) {
     val cm = ctx.getSystemService(ClipboardManager::class.java)
-    cm.setPrimaryClip(ClipData.newPlainText("Drawer", text))
+    cm.setPrimaryClip(
+        if (card.picture == null) ClipData.newPlainText("Drawer", card.text)
+        else ClipData.newUri(ctx.contentResolver, "Drawer", Pictures.uri(ctx, card.picture))
+    )
 }
 
 /** The clipboard's text, if any. Only works while one of our windows has focus. */
