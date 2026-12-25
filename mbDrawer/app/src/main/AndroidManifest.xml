@@ -28,7 +28,7 @@
 
         <!--
             The way in, with no window of its own: "Drawer" in the Share sheet, and the paste tile
-            and widget's paste. It keeps the text as a card, says so, and closes.
+            and widget's paste. It keeps the text or picture as a card, says so, and closes.
         -->
         <activity
             android:name=".TakeActivity"
@@ -42,8 +42,25 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <!-- Lets an app you paste or share a picture into read it -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/files" />
+        </provider>
 
         <service
             android:name=".PasteTile"

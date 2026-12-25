@@ -17,6 +17,8 @@ class DrawerWidgetProvider : AppWidgetProvider() {
 }
 
 object DrawerWidget {
+    private const val MAX_PICTURES = 12
+
     fun update(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
         val ids = mgr.getAppWidgetIds(ComponentName(ctx, DrawerWidgetProvider::class.java))
@@ -52,9 +54,19 @@ object DrawerWidget {
         rv.setPendingIntentTemplate(R.id.cards, template)
 
         val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
+        // The whole widget travels to the home screen in one parcel, so only so many small pictures.
+        var pictures = 0
         cards.forEach { c ->
             val item = RemoteViews(ctx.packageName, R.layout.widget_card)
-            item.setTextViewText(R.id.text, (if (c.pinned) "• " else "") + c.text)
+            item.setTextViewText(R.id.text, (if (c.pinned) "• " else "") + if (c.picture != null) "Picture" else c.text)
+            val thumb = c.picture?.takeIf { pictures < MAX_PICTURES }?.let { Pictures.thumb(ctx, it, 160) }
+            if (thumb != null) {
+                pictures++
+                item.setImageViewBitmap(R.id.picture, thumb)
+            }
+            item.setViewVisibility(R.id.picture, if (thumb != null) View.VISIBLE else View.GONE)
+            // With the picture showing, the text line is only needed for the pin's dot.
+            item.setViewVisibility(R.id.text, if (thumb != null && !c.pinned) View.GONE else View.VISIBLE)
             item.setTextViewText(R.id.caption, stamp(ctx, c))
             item.setOnClickFillInIntent(R.id.card, Intent().putExtra(CopyReceiver.EXTRA_ID, c.id))
             items.addItem(c.id.hashCode().toLong(), item)
