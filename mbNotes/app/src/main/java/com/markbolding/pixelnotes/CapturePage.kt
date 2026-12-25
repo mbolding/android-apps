@@ -52,7 +52,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 
-private val LINE = 34.sp
+/** The page's text, and the ruled lines it sits on. */
+private val TEXT = 17.sp
+private val LINE = 27.sp
 
 @OptIn(ExperimentalFoundationApi::class)
 /** The whole app: a ruled page to type or talk on, its pictures, and where to send it. */
@@ -173,7 +175,7 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 21.sp, lineHeight = LINE, color = pal.ink,
+                fontSize = TEXT, lineHeight = LINE, color = pal.ink,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
             )
             BasicTextField(

@@ -5,6 +5,7 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 ## Mark's requests so far
 - It began as a Newton-style handwriting notepad (ML Kit Digital Ink). Writing with a finger didn't work well for him, and his notes now live in Claude and Craft, so on 2026-12-25 it became a quick capture, with pictures. He asked for Craft and Blogger by email to their private addresses the same day.
 - The old notes didn't need keeping. The app no longer reads them; any files from before are still in `filesDir/notes`, untouched.
+- Smaller text on the page (21 sp on 34 sp lines became 17 on 27).
 
 ## Files
 - `Capture.kt`: the one current capture. Text and picture names are saved in prefs on every change, pictures are files in `filesDir/capture`. Also the sending: ACTION_SEND, or ACTION_SEND_MULTIPLE for several pictures, with FileProvider URIs. `Target` lists the places with their own button: by package (which also needs a `<queries>` line in the manifest) or by email. `Addresses` holds the private addresses.
