@@ -29,8 +29,8 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 ## Tested, and not
 - On the emulator (API 37), with stand-in apps using Claude's and Craft's package names: text, one picture, several pictures, words with pictures, an app that refuses pictures, HEIC, restart, and being closed behind the camera.
 - Email with stand-in mail apps: words, one picture, two pictures.
-- On the Pixel 10 Pro, words and a picture reached the real Claude app.
-- Not yet: real mail apps, Email to Craft, or posting to Blogger.
+- On the Pixel 10 Pro (2026-12-25), Mark sent to the real Claude app, and by email to Craft and Blogger, and all three worked.
+- Not yet on the Pixel 6 Pro.
 
 ## Ideas
 Taking shares from other apps into the page, a Quick Settings tile or widget that opens it, sending to a fixed Craft document through Craft's API (needs network and a key).
