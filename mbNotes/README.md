@@ -5,6 +5,8 @@ A quick capture page: catch a thought, with pictures if you like, and send it to
 ## Catch it
 - The app opens on a ruled page with the keyboard up. Type, or tap the keyboard's mic and talk.
 - **camera** takes a picture, **photos** picks up to ten from the phone at a time. Tap **×** beside a picture to drop it.
+- **paste** puts in whatever you've copied, words or a picture. The page's own paste menu and the keyboard's clipboard work too.
+- From another app, tap **Share** and pick **mbNotes**. Words and pictures join what's already on the page, and a web page brings its name along with its link.
 
 ## Send it
 - **Claude** opens the Claude app with your words and pictures. It shows only if the app is installed.

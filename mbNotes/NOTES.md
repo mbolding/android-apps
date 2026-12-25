@@ -26,11 +26,15 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 - Blogger's emails end with `#end`, which marks the end of the post, to keep a mail signature out. Blogger's help doesn't mention signatures, so check the first post.
 - The private addresses are in their own prefs file, left out of backups and phone-to-phone transfers by `res/xml/backup.xml`. Never log them or put them in the repo.
 
+- Pasted pictures come in three ways: the **paste** action, the text field's own menu, and the keyboard's clipboard chip. The last two (and drops) go through `Modifier.contentReceiver`.
+- The activity is `singleTask`, so a share always reaches the one open page (`onNewIntent`). With two copies of the page, the older one could save its old text over the new. Shared words go from `Capture` to the field through `Capture.arrived`.
+- Only `content://` pictures are read, never file paths.
+
 ## Tested, and not
 - On the emulator (API 37), with stand-in apps using Claude's and Craft's package names: text, one picture, several pictures, words with pictures, an app that refuses pictures, HEIC, restart, and being closed behind the camera.
-- Email with stand-in mail apps: words, one picture, two pictures.
+- Email with stand-in mail apps: words, one picture, two pictures. Sharing in (words, a web page, one and two pictures, with mbNotes open and closed) and pasting words and pictures.
 - On the Pixel 10 Pro (2026-12-25), Mark sent to the real Claude app, and by email to Craft and Blogger, and all three worked.
 - Not yet on the Pixel 6 Pro.
 
 ## Ideas
-Taking shares from other apps into the page, a Quick Settings tile or widget that opens it, sending to a fixed Craft document through Craft's API (needs network and a key).
+A Quick Settings tile or widget that opens it, sending to a fixed Craft document through Craft's API (needs network and a key).

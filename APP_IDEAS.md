@@ -41,6 +41,6 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbPad gestures:** trigger keys with hand gestures from mbML
 - **mbClock extras:** several timers at once, alarms, world clocks
 - **More Plan 9:** serve the phone as files over 9P (sensors, battery, notify, clipboard), mountable from claudebox and the Macs; a plumber for shared text
-- **mbNotes extras:** taking shares from other apps, a Quick Settings tile or widget to open it
+- **mbNotes extras:** a Quick Settings tile or widget to open it
 - **Replicants on mbHome** (from BeOS): live pieces of the other apps on the home screen, such as mbClock's timer wedge, SomaFM's current track or a mbLog sparkline
 - **Shared code:** once there are five or more apps, move the common theme, sparkline and CSV code into a shared library module
