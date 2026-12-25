@@ -1,6 +1,7 @@
 package com.markbolding.pixelnotes
 
 import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.graphics.ImageDecoder
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +11,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.content.ReceiveContentListener
+import androidx.compose.foundation.content.consume
+import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -44,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
@@ -57,10 +60,8 @@ private val LINE = 34.sp
 fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
     val ctx = LocalContext.current
     val pal = LocalPal.current
-    val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     var message by remember { mutableStateOf<String?>(null) }
-    var copying by remember { mutableStateOf(false) }
     // Where it was just sent, to ask on the way back whether it can be cleared.
     var sentTo by remember { mutableStateOf<String?>(null) }
     var targets by remember { mutableStateOf(emptyList<Target>()) }
@@ -68,22 +69,9 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         Capture.cameraDone(ctx, ok)
-        if (ok) sentTo = null
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
-        if (uris.isNotEmpty()) {
-            scope.launch {
-                copying = true
-                var failed = 0
-                uris.forEach { u ->
-                    val f = withContext(Dispatchers.IO) { Capture.copyIn(ctx, u) }
-                    if (f != null) Capture.addCopied(ctx, f) else failed++
-                }
-                copying = false
-                sentTo = null
-                if (failed > 0) message = if (failed == 1) "One picture couldn't be read." else "$failed pictures couldn't be read."
-            }
-        }
+        Capture.addUris(ctx, uris)
     }
 
     // The place whose private address is being typed in, if any.
@@ -112,12 +100,46 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
         }
     }
 
+    // Words shared from another app go on the page. They were added after what's typed here.
+    LaunchedEffect(Capture.arrived) {
+        if (field.text.toString() != Capture.text) field.setTextAndPlaceCursorAtEnd(Capture.text)
+    }
+    // Anything new on the page puts "did it arrive?" and old messages out of date.
+    LaunchedEffect(Capture.arrived, Capture.pics.size) {
+        sentTo = null
+        message = null
+    }
+
+    /** Pictures from the clipboard, or its words at the cursor. */
+    fun paste() {
+        val clip = ctx.getSystemService(ClipboardManager::class.java).primaryClip
+        val pics = clip?.let { Capture.imagesIn(ctx, it) }.orEmpty()
+        val words = if (pics.isEmpty() && clip != null && clip.itemCount > 0) clip.getItemAt(0).text else null
+        message = null
+        when {
+            pics.isNotEmpty() -> Capture.addUris(ctx, pics)
+            !words.isNullOrEmpty() -> field.edit { replace(selection.min, selection.max, words) }
+            else -> message = "Nothing copied that can go here."
+        }
+    }
+
+    // The same from the page's own paste menu, the keyboard's clipboard and stickers, or a drop.
+    val receive = remember {
+        ReceiveContentListener { c ->
+            val pics = Capture.imagesIn(ctx, c.clipEntry.clipData)
+            if (pics.isEmpty()) return@ReceiveContentListener c
+            Capture.addUris(ctx, pics)
+            c.consume { it.uri != null && it.uri in pics }
+        }
+    }
+
     fun clear() {
         Capture.type(ctx, field.text.toString())
         Capture.clear(ctx)
         field.clearText()
         sentTo = null
         message = null
+        Capture.problem = null
     }
 
     setup?.let { t ->
@@ -162,6 +184,7 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
                 scrollState = scroll,   // the field scrolls itself, so the cursor stays in view
                 modifier = Modifier
                     .fillMaxSize()
+                    .contentReceiver(receive)
                     .clipToBounds()
                     .drawBehind {
                         val step = LINE.toPx()
@@ -200,8 +223,8 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
                 }
             }
         }
-        if (copying) Hint("Adding pictures…")
-        message?.let { Hint(it, pal.accent) }
+        if (Capture.copying > 0) Hint("Adding pictures…")
+        (message ?: Capture.problem)?.let { Hint(it, pal.accent) }
         sentTo?.let { to ->
             if (!Capture.isEmpty) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,11 +252,13 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
             ActionText("photos") {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
+            Spacer(Modifier.width(20.dp))
+            ActionText("paste") { paste() }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Hint("send to")
             Spacer(Modifier.weight(1f))
-            val ready = !Capture.isEmpty && !copying
+            val ready = !Capture.isEmpty && Capture.copying == 0
             targets.forEach { t ->
                 // Hold a place that goes by email to change its address.
                 Text(

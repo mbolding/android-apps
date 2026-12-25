@@ -14,10 +14,16 @@ import android.net.Uri
 import android.util.Patterns
 import android.widget.Toast
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -78,6 +84,18 @@ object Capture {
     var cleared by mutableStateOf<Pair<String, List<File>>?>(null)
         private set
 
+    /** Bumped when words arrive from outside the page (a share), so the page shows them. */
+    var arrived by mutableIntStateOf(0)
+        private set
+
+    /** Pictures still being copied in, and what went wrong, if anything did. */
+    var copying by mutableIntStateOf(0)
+        private set
+    var problem by mutableStateOf<String?>(null)
+
+    // Outlives the page, so a picture still arrives if Android rebuilds it meanwhile.
+    private val scope = MainScope()
+
     private var loaded = false
 
     val isEmpty get() = text.isBlank() && pics.isEmpty()
@@ -108,6 +126,51 @@ object Capture {
         save(ctx)
     }
 
+    /** Add words below what's there, on a line of their own. */
+    fun append(ctx: Context, t: String) {
+        if (t.isBlank()) return
+        type(ctx, if (text.isBlank()) t.trim() else text.trimEnd() + "\n" + t.trim())
+        arrived++
+    }
+
+    /** Something shared from another app: it joins what's already on the page. */
+    fun takeShare(ctx: Context, i: Intent) {
+        if (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE) return
+        val words = i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().trim()
+        // Browsers send a page's name as the subject and its link as the text. Keep both.
+        val subject = i.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().trim()
+        append(ctx, if (subject.isEmpty() || subject in words) words else "$subject\n$words")
+        addUris(ctx, IntentCompat.getParcelableArrayListExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
+            ?: listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)))
+    }
+
+    /** Copy pictures in, off the main thread, one after another so they keep their order. */
+    fun addUris(ctx: Context, uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val app = ctx.applicationContext
+        copying++
+        problem = null
+        scope.launch {
+            var failed = 0
+            uris.forEach { u ->
+                val f = withContext(Dispatchers.IO) { copyIn(app, u) }
+                if (f != null) add(app, f) else failed++
+            }
+            copying--
+            if (failed > 0) problem = if (failed == 1) "One picture couldn't be read." else "$failed pictures couldn't be read."
+        }
+    }
+
+    /** The pictures in a clip (copied, dropped, or from the keyboard), if it has any. */
+    fun imagesIn(ctx: Context, clip: ClipData): List<Uri> =
+        (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.filter { isImage(ctx, it) }
+
+    private fun isImage(ctx: Context, uri: Uri) = uri.scheme == "content" && try {
+        ctx.contentResolver.getType(uri)?.startsWith("image/") == true
+    } catch (e: Exception) {
+        false
+    }
+
     private fun add(ctx: Context, f: File) {
         pics.add(f)
         cleared = null
@@ -116,12 +179,14 @@ object Capture {
 
     fun remove(ctx: Context, f: File) {
         pics.remove(f)
+        f.setLastModified(System.currentTimeMillis())   // the day until it's deleted starts now
         save(ctx)
     }
 
     fun clear(ctx: Context) {
         if (isEmpty) return
         cleared = text to pics.toList()
+        pics.forEach { it.setLastModified(System.currentTimeMillis()) }   // the day starts now
         text = ""
         pics.clear()
         save(ctx)
@@ -155,7 +220,8 @@ object Capture {
      * Copy a chosen picture in, off the main thread. JPEG, PNG, GIF and WebP stay as they are;
      * anything else (HEIC, say) becomes a JPEG, which every app can read. Null if it can't be read.
      */
-    fun copyIn(ctx: Context, uri: Uri): File? {
+    private fun copyIn(ctx: Context, uri: Uri): File? {
+        if (!isImage(ctx, uri)) return null
         val ext = when (ctx.contentResolver.getType(uri)) {
             "image/jpeg" -> "jpg"
             "image/png" -> "png"
@@ -179,8 +245,6 @@ object Capture {
             null
         }
     }
-
-    fun addCopied(ctx: Context, f: File) = add(ctx, f)
 
     private fun sendIntent(ctx: Context): Intent {
         val t = text.trim()
@@ -232,6 +296,7 @@ object Capture {
             ctx.startActivity(
                 when {
                     target == null -> Intent.createChooser(sendIntent(ctx), null)
+                        .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, MainActivity::class.java)))
                     mail -> mailIntent(ctx, target)
                     else -> sendIntent(ctx).setPackage(target.pkg)
                 }

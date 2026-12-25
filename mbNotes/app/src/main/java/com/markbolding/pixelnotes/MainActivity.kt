@@ -1,6 +1,7 @@
 package com.markbolding.pixelnotes
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -90,10 +91,19 @@ fun Hint(text: String, color: Color = LocalPal.current.muted) {
 // ===========================================================================
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Capture.takeShare(this, intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Capture.load(this)
+        // Not when Android rebuilds the page or reopens it from recents: that share is already in.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            Capture.takeShare(this, intent)
+        }
         val prefs = prefs(this)
 
         setContent {
