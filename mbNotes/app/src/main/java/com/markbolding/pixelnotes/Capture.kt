@@ -3,11 +3,15 @@ package com.markbolding.pixelnotes
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
+import android.util.Patterns
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -17,10 +21,48 @@ import androidx.core.content.FileProvider
 import java.io.File
 import java.util.UUID
 
-/** An app with its own send button. */
-enum class Target(val label: String, val pkg: String) {
+/**
+ * A place with its own send button. Claude takes shares straight in ([pkg]). Craft's Android app
+ * takes none, and Blogger has no app, so both are sent by email to a private address, which is
+ * asked for once ([where] says how to get it).
+ */
+enum class Target(val label: String, val pkg: String?, val where: String = "") {
     Claude("Claude", "com.anthropic.claude"),
-    Craft("Craft", "com.craft.docs"),
+    Craft(
+        "Craft", null,
+        "Find it in Craft on a computer or the web: Settings, Integrations, Email to Craft, Configure. " +
+            "Allow the address you send from there too.",
+    ),
+    Blogger(
+        "Blogger", null,
+        "Find it at blogger.com: Settings, Email, Post using email. Choose Save emails as draft posts there " +
+            "if you want to look before a post goes public. Publish email immediately puts it straight on the blog.",
+    ),
+}
+
+/**
+ * The private addresses. Anyone who has one can post, so they're in their own prefs file, which
+ * the backup rules (res/xml/backup.xml) keep on this phone. Never log them.
+ */
+object Addresses {
+    private fun p(ctx: Context) = ctx.getSharedPreferences("addresses", Context.MODE_PRIVATE)
+    fun get(ctx: Context, t: Target): String = p(ctx).getString(t.name, "").orEmpty()
+    fun set(ctx: Context, t: Target, address: String) = p(ctx).edit().putString(t.name, address.trim()).apply()
+    fun valid(address: String) = Patterns.EMAIL_ADDRESS.matcher(address.trim()).matches()
+}
+
+/**
+ * The email's subject, which becomes the title, and its body. A short first line is the title and
+ * isn't repeated, unless there'd be nothing else in the email. A long one is cut short for the
+ * title and stays whole in the body.
+ */
+fun subjectAndBody(text: String, hasPics: Boolean): Pair<String, String> {
+    val t = text.trim()
+    val first = t.lineSequence().first().trim()
+    if (first.isEmpty()) return "Picture" to ""
+    if (first.length > 80) return (first.take(70).substringBeforeLast(' ') + "…") to t
+    val rest = t.substringAfter('\n', "").trim()
+    return first to if (rest.isEmpty() && !hasPics) t else rest
 }
 
 /**
@@ -152,15 +194,50 @@ object Capture {
         return i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    fun installed(ctx: Context, t: Target) = ctx.packageManager.getLaunchIntentForPackage(t.pkg) != null
+    /** Ready to use: the app is installed, or it goes by email (the address is asked for if missing). */
+    fun available(ctx: Context, t: Target) = t.pkg == null || ctx.packageManager.getLaunchIntentForPackage(t.pkg) != null
+
+    /**
+     * The same content as an email, filled in for a mail app, where a tap on send finishes it.
+     * Goes to the phone's default mail app, or asks which if there are several and no default.
+     *
+     * The usual way to offer only mail apps, a mailto: selector on a SEND, fails on Android 17
+     * with ActivityNotFoundException, so this looks for screens that take both.
+     */
+    private fun mailIntent(ctx: Context, t: Target): Intent {
+        val (subject, body) = subjectAndBody(text, pics.isNotEmpty())
+        val i = sendIntent(ctx)
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(Addresses.get(ctx, t)))
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            // Blogger stops reading at #end, which keeps an email signature out of the post.
+            .putExtra(Intent.EXTRA_TEXT, if (t == Target.Blogger) "$body\n\n#end".trim() else body)
+        val pm = ctx.packageManager
+        val mailto = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+        fun ResolveInfo.name() = ComponentName(activityInfo.packageName, activityInfo.name)
+        val takesThis = pm.queryIntentActivities(i, PackageManager.MATCH_DEFAULT_ONLY).map { it.name() }.toSet()
+        val apps = pm.queryIntentActivities(mailto, PackageManager.MATCH_DEFAULT_ONLY).map { it.name() }.filter { it in takesThis }
+        if (apps.isEmpty()) throw ActivityNotFoundException()
+        val default = pm.resolveActivity(mailto, PackageManager.MATCH_DEFAULT_ONLY)?.name()
+        val pick = if (default in apps) default else apps.singleOrNull()
+        if (pick != null) return i.setComponent(pick)
+        return Intent.createChooser(Intent(i).setComponent(apps[0]), null)
+            .putExtra(Intent.EXTRA_INITIAL_INTENTS, apps.drop(1).map { Intent(i).setComponent(it) }.toTypedArray())
+    }
 
     /** Send to [target], or open the Share sheet if it's null. Returns what went wrong, or null. */
     fun send(ctx: Context, target: Target?): String? {
-        val both = text.isNotBlank() && pics.isNotEmpty()
-        val i = sendIntent(ctx)
+        val mail = target != null && target.pkg == null
+        val both = text.isNotBlank() && pics.isNotEmpty() && !mail
         try {
-            ctx.startActivity(if (target == null) Intent.createChooser(i, null) else i.setPackage(target.pkg))
+            ctx.startActivity(
+                when {
+                    target == null -> Intent.createChooser(sendIntent(ctx), null)
+                    mail -> mailIntent(ctx, target)
+                    else -> sendIntent(ctx).setPackage(target.pkg)
+                }
+            )
         } catch (e: ActivityNotFoundException) {
+            if (mail) return "No mail app found."
             val what = if (pics.isEmpty()) "text" else if (pics.size == 1) "a picture" else "several pictures at once"
             return "${target?.label ?: "No app here"} doesn't take $what from other apps."
         }

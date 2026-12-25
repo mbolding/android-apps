@@ -4,11 +4,16 @@
     <!-- No permissions: the camera app takes the picture, Android's picker chooses one, and the Share sheet sends -->
     <queries>
         <package android:name="com.anthropic.claude" />
-        <package android:name="com.craft.docs" />
+        <!-- Mail apps, for Craft and Blogger -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
 
     <application
         android:label="mbNotes"
+        android:dataExtractionRules="@xml/backup"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">

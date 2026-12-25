@@ -3,11 +3,11 @@
 A quick capture page for text and pictures, sent on through Android's share. Package `com.markbolding.pixelnotes` (the old name, so it updates in place). AGP 9.5.3 / Gradle 9.6.0. No permissions. Portrait only.
 
 ## Mark's requests so far
-- It began as a Newton-style handwriting notepad (ML Kit Digital Ink). Writing with a finger didn't work well for him, and his notes now live in Claude and Craft, so on 2026-12-25 it became a quick capture, with pictures.
+- It began as a Newton-style handwriting notepad (ML Kit Digital Ink). Writing with a finger didn't work well for him, and his notes now live in Claude and Craft, so on 2026-12-25 it became a quick capture, with pictures. He asked for Craft and Blogger by email to their private addresses the same day.
 - The old notes didn't need keeping. The app no longer reads them; any files from before are still in `filesDir/notes`, untouched.
 
 ## Files
-- `Capture.kt`: the one current capture. Text and picture names are saved in prefs on every change, pictures are files in `filesDir/capture`. Also the sending: ACTION_SEND, or ACTION_SEND_MULTIPLE for several pictures, with FileProvider URIs. `Target` lists the apps with their own button; each package also needs a `<queries>` line in the manifest.
+- `Capture.kt`: the one current capture. Text and picture names are saved in prefs on every change, pictures are files in `filesDir/capture`. Also the sending: ACTION_SEND, or ACTION_SEND_MULTIPLE for several pictures, with FileProvider URIs. `Target` lists the places with their own button: by package (which also needs a `<queries>` line in the manifest) or by email. `Addresses` holds the private addresses.
 - `CapturePage.kt`: the page, the picture strip, camera and photo picker, the send row.
 - `MainActivity.kt`: look and theme.
 
@@ -21,9 +21,16 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 
 - The text field is the TextFieldState kind and scrolls itself. The older BasicTextField inside `verticalScroll` didn't follow the cursor on a long note. Typing flows from the field to `Capture`; only clear and undo go the other way.
 
+- Craft's Android app (version 3) is its website in a wrapper and accepts no shares at all, so Craft goes by email.
+- A SEND with a `mailto:` selector, the usual way to reach only mail apps, throws ActivityNotFoundException on Android 17. `mailIntent` looks up the mail apps instead, uses the default if there is one, and otherwise asks.
+- Blogger's emails end with `#end`, which marks the end of the post, to keep a mail signature out. Blogger's help doesn't mention signatures, so check the first post.
+- The private addresses are in their own prefs file, left out of backups and phone-to-phone transfers by `res/xml/backup.xml`. Never log them or put them in the repo.
+
 ## Tested, and not
 - On the emulator (API 37), with stand-in apps using Claude's and Craft's package names: text, one picture, several pictures, words with pictures, an app that refuses pictures, HEIC, restart, and being closed behind the camera.
-- Not yet with the real Claude and Craft apps. Craft's help pages don't say what its Android app accepts from the Share sheet.
+- Email with stand-in mail apps: words, one picture, two pictures.
+- On the Pixel 10 Pro, words and a picture reached the real Claude app.
+- Not yet: real mail apps, Email to Craft, or posting to Blogger.
 
 ## Ideas
 Taking shares from other apps into the page, a Quick Settings tile or widget that opens it, sending to a fixed Craft document through Craft's API (needs network and a key).

@@ -2,16 +2,20 @@ package com.markbolding.pixelnotes
 
 import android.content.ActivityNotFoundException
 import android.graphics.ImageDecoder
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -33,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +51,7 @@ import kotlin.math.max
 
 private val LINE = 34.sp
 
+@OptIn(ExperimentalFoundationApi::class)
 /** The whole app: a ruled page to type or talk on, its pictures, and where to send it. */
 @Composable
 fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
@@ -58,7 +64,7 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
     // Where it was just sent, to ask on the way back whether it can be cleared.
     var sentTo by remember { mutableStateOf<String?>(null) }
     var targets by remember { mutableStateOf(emptyList<Target>()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { targets = Target.entries.filter { Capture.installed(ctx, it) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { targets = Target.entries.filter { Capture.available(ctx, it) } }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         Capture.cameraDone(ctx, ok)
@@ -80,7 +86,14 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
         }
     }
 
+    // The place whose private address is being typed in, if any.
+    var setup by remember { mutableStateOf<Target?>(null) }
+
     fun send(t: Target?) {
+        if (t != null && t.pkg == null && Addresses.get(ctx, t).isEmpty()) {
+            setup = t
+            return
+        }
         val problem = Capture.send(ctx, t)
         message = problem
         sentTo = if (problem == null) t?.label ?: "" else null
@@ -105,6 +118,11 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
         field.clearText()
         sentTo = null
         message = null
+    }
+
+    setup?.let { t ->
+        AddressPage(t) { setup = null }
+        return
     }
 
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -211,14 +229,77 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
             ActionText("photos") {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Hint("send to")
             Spacer(Modifier.weight(1f))
             val ready = !Capture.isEmpty && !copying
             targets.forEach { t ->
-                ActionText(t.label, if (ready) pal.accent else pal.muted) { if (ready) send(t) }
+                // Hold a place that goes by email to change its address.
+                Text(
+                    t.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (ready) pal.accent else pal.muted,
+                    modifier = Modifier
+                        .combinedClickable(
+                            onLongClick = if (t.pkg == null) ({ setup = t }) else null,
+                            onClick = { if (ready) send(t) },
+                        )
+                        .padding(vertical = 8.dp),
+                )
                 Spacer(Modifier.width(20.dp))
             }
             ActionText("share", if (ready) pal.ink else pal.muted) { if (ready) send(null) }
         }
+    }
+}
+
+/** Asks for the private email address of [t]. It stays on this phone. */
+@Composable
+private fun AddressPage(t: Target, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val pal = LocalPal.current
+    val focus = remember { FocusRequester() }
+    val field = remember { TextFieldState(Addresses.get(ctx, t)) }
+    val typed = field.text.toString()
+    val ok = typed.isBlank() || Addresses.valid(typed)
+    BackHandler { onDone() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+        Text(
+            "${t.label} by email", Modifier.padding(vertical = 8.dp),
+            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+        )
+        Hairline()
+        Spacer(Modifier.height(8.dp))
+        Hint("${t.label} gives you a private email address. Paste it here once. ${t.where}")
+        Hint("Anyone who has the address can post with it, so mbNotes keeps it on this phone and out of backups.")
+        BasicTextField(
+            state = field,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = pal.ink),
+            cursorBrush = SolidColor(pal.accent),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 14.dp),
+            decorator = { inner ->
+                Box {
+                    if (typed.isEmpty()) Text("the private address", fontStyle = FontStyle.Italic, color = pal.muted)
+                    inner()
+                }
+            },
+        )
+        Hairline()
+        Row {
+            ActionText("save", if (ok) pal.accent else pal.muted) {
+                if (ok) {
+                    Addresses.set(ctx, t, typed)
+                    onDone()
+                }
+            }
+            Spacer(Modifier.width(24.dp))
+            ActionText("cancel", pal.muted) { onDone() }
+        }
+        Hint(if (ok) "To change it later, hold ${t.label} on the capture page." else "That isn't a whole email address yet.")
     }
 }
 
