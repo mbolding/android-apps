@@ -1,23 +1,36 @@
 # mbNotes: developer notes
 
-A notepad after the Apple Newton: handwriting on ruled lines, recognised on the phone, with a keyboard mode and lines you can drag to rearrange. Package `com.markbolding.pixelnotes`. AGP 9.5.3 / Gradle 9.6.0, plus `com.google.mlkit:digital-ink-recognition:19.0.0`. Portrait only.
+A quick capture page for text and pictures, sent on through Android's share. Package `com.markbolding.pixelnotes` (the old name, so it updates in place). AGP 9.5.3 / Gradle 9.6.0. No permissions. Portrait only.
 
 ## Mark's requests so far
-- Lines 2.5× farther apart (ROW 44 → 110 dp).
-- Shape cleanup taken out for now.
-- A keyboard mode and drag-to-rearrange, "given the practicalities of my phone".
-- Fixed: the long-press menu vanished on a wobble; no feedback on press; dragging up landed one too high; editing didn't follow a held line.
+- It began as a Newton-style handwriting notepad (ML Kit Digital Ink). Writing with a finger didn't work well for him, and his notes now live in Claude and Craft, so on 2026-12-25 it became a quick capture, with pictures. He asked for Craft and Blogger by email to their private addresses the same day.
+- The old notes didn't need keeping. The app no longer reads them; any files from before are still in `filesDir/notes`, untouched.
 
 ## Files
-- `Store.kt`: HEADER 64, ROW 110, MARGIN 18 (dp). Pt, Bounds (not `Box`, which would shadow Compose's), Scribble (points in dp, cached smoothed Path, `shifted(dy)`), Note (strokes plus a rows map Int→String), Notes (one JSON file per note in filesDir/notes). `dropGap`/`dropRow`: a dragged line drops into the gap nearest the finger.
-- `Hand.kt`: ML Kit Digital Ink, package `com.google.mlkit.vision.digitalink.recognition`; en-US model via RemoteModelManager (about 20 MB, downloaded on request); Ink.builder / Ink.Stroke.builder / Ink.Point.create(x, y, t).
-- `Shapes.kt`: pathLength, isScrub (4+ horizontal reversals with 6 dp hysteresis, wider than tall, path > 2.5× width).
-- `Page.kt`: NoteScreen with modes type / write / ink (pref "mode") and one custom `awaitEachGesture` handler: tap, stroke, two-finger scroll (one finger in type mode), long press. Long press buzzes, shades the line and shows its menu at once; moving more than 20 dp drags it (grey where it was, red copy under the finger, a red rule at the drop gap, edge auto-scroll). Line menu: edit, recognize, assist (ACTION_SEND to com.markbolding.pixelhome), copy, delete (closes the gap). Type mode: tap a line to edit; Enter (ImeAction.Next) saves and moves on, inserting room if needed; an empty Enter finishes. The edit is held in NoteScreen (commitEdit / startEdit / stopEdit) so switching lines, Back or "‹ notes" saves it. Undo keeps 40 snapshots. Empty notes are deleted on leaving.
-- `MainActivity.kt`: look, notes list (newest first, long-press to delete), App.
+- `Capture.kt`: the one current capture. Text and picture names are saved in prefs on every change, pictures are files in `filesDir/capture`. Also the sending: ACTION_SEND, or ACTION_SEND_MULTIPLE for several pictures, with FileProvider URIs. `Target` lists the places with their own button: by package (which also needs a `<queries>` line in the manifest) or by email. `Addresses` holds the private addresses.
+- `CapturePage.kt`: the page, the picture strip, camera and photo picker, the send row.
+- `MainActivity.kt`: look and theme.
 
-## Lessons
-- Local functions inside a composable must come before the code that calls them (BackHandler was moved below them).
-- A same-package `Box` class shadowed Compose's `Box`.
+## How it behaves, and why
+- The camera app (ACTION_IMAGE_CAPTURE) and Android's photo picker need no permission. Don't declare CAMERA in the manifest: Android would then require it to be granted before the camera app can be used.
+- The camera file's name is saved before the camera opens, so the picture still arrives if Android closes mbNotes meanwhile.
+- JPEG, PNG, GIF and WebP are copied as they are; anything else (HEIC) becomes a JPEG.
+- Android doesn't say whether a share was finished, so the app asks instead of clearing by itself.
+- Cleared pictures are deleted a day later, at launch, because the app they went to may still be reading them.
+- The Claude app has been reported (October 2026) to keep shared pictures and drop the text with them. So the words are also copied when both are sent. Android's own copy bubble covers the camera button for a few seconds after that.
+
+- The text field is the TextFieldState kind and scrolls itself. The older BasicTextField inside `verticalScroll` didn't follow the cursor on a long note. Typing flows from the field to `Capture`; only clear and undo go the other way.
+
+- Craft's Android app (version 3) is its website in a wrapper and accepts no shares at all, so Craft goes by email.
+- A SEND with a `mailto:` selector, the usual way to reach only mail apps, throws ActivityNotFoundException on Android 17. `mailIntent` looks up the mail apps instead, uses the default if there is one, and otherwise asks.
+- Blogger's emails end with `#end`, which marks the end of the post, to keep a mail signature out. Blogger's help doesn't mention signatures, so check the first post.
+- The private addresses are in their own prefs file, left out of backups and phone-to-phone transfers by `res/xml/backup.xml`. Never log them or put them in the repo.
+
+## Tested, and not
+- On the emulator (API 37), with stand-in apps using Claude's and Craft's package names: text, one picture, several pictures, words with pictures, an app that refuses pictures, HEIC, restart, and being closed behind the camera.
+- Email with stand-in mail apps: words, one picture, two pictures.
+- On the Pixel 10 Pro (2026-12-25), Mark sent to the real Claude app, and by email to Craft and Blogger, and all three worked.
+- Not yet on the Pixel 6 Pro.
 
 ## Ideas
-Word-level scrub, shape cleanup back, beaming notes between two phones, Newton-style to-dos that carry forward.
+Taking shares from other apps into the page, a Quick Settings tile or widget that opens it, sending to a fixed Craft document through Craft's API (needs network and a key).

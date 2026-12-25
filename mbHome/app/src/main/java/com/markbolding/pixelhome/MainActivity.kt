@@ -188,7 +188,7 @@ class MainActivity : ComponentActivity() {
     /** Bumped each time Home is pressed while we're already the home app, to go back to the home screen. */
     private var homeTick by mutableIntStateOf(0)
 
-    /** Text shared to mbHome (mbNotes' Assist, or Share from any app), shown as a command. */
+    /** Text shared to mbHome (Share from any app), shown as a command. */
     private var shared by mutableStateOf("")
     private var sharedTick by mutableIntStateOf(0)
 

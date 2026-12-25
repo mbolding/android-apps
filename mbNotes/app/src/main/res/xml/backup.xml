@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The private Craft and Blogger addresses stay on this phone -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="addresses.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="addresses.xml" />
+    </device-transfer>
+</data-extraction-rules>

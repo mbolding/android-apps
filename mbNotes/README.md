@@ -1,27 +1,27 @@
 # mbNotes
 
-A notepad after the Apple Newton's: write on ruled paper with your finger (or a capacitive stylus), and the phone turns your handwriting into text and erases what you scrub out. Same paper-and-ink style as the other apps.
+A quick capture page: catch a thought, with pictures if you like, and send it to Claude, Craft, Blogger or any other app. Your notes live there, not here. Same paper-and-ink style as the other apps.
 
-## Writing and typing
-- Each note is a page of ruled lines with its date and time at the top. Scroll with two fingers (one finger in type mode).
-- Three modes, picked at the top:
-  - **type**: the keyboard. Tap a line to type on it (tapping below the writing goes to the next free line). The keyboard's Enter saves the line and moves to the next, making room if there are lines below, like a text editor; Enter on an empty line finishes.
-  - **write**: handwriting with your finger. A moment after you stop, each line becomes typed text.
-  - **ink**: handwriting that stays as ink until you tap **recognize**.
-- Recognition is Google's ML Kit Digital Ink, running entirely on the phone. It needs a one-time download of the English model (about 20 MB); after that it works offline. Nothing you write leaves the phone.
-- **Scrub to erase**: zigzag quickly back and forth over ink or text, as on the Newton, and it's gone.
-- **undo** steps back through your changes.
+## Catch it
+- The app opens on a ruled page with the keyboard up. Type, or tap the keyboard's mic and talk.
+- **camera** takes a picture, **photos** picks up to ten from the phone at a time. Tap **×** beside a picture to drop it.
 
-## Lines
-**Rearrange lines by dragging**: long-press a line, then drag it up or down. It follows your finger in red, a red rule shows where it will land, and the lines in between shift to make room. Its handwriting moves with it.
+## Send it
+- **Claude** opens the Claude app with your words and pictures. It shows only if the app is installed.
+- **Craft** and **Blogger** open your mail app with an email filled in to your private address there. Check it and tap send. The first line becomes the title, and you can change it in the email's subject.
+- **share** opens Android's Share sheet for everything else.
+- Some apps keep the pictures and drop the words. When you send both to Claude or with share, the words are copied too, so you can paste them.
+- If an app doesn't take what you're sending, mbNotes says so and keeps it.
+- Sharing to mbHome runs the first line as a command (`timer 10`, `call jenn`), as Assist used to.
 
-Long-press a line and let go for:
-- **edit**: type or fix its text
-- **recognize**: turn just that line's handwriting into text
-- **assist**: hand the line to mbHome, which shows what it would do (`timer 10`, `call jenn`, `g plan 9`, …); press Go to do it. Like the Newton's Assist.
-- **copy**, **delete** (the lines below move up to close the gap)
+## Setting up Craft and Blogger
+The first time you tap one, mbNotes asks for its private address. Hold the name to change it later.
+- **Craft:** on a computer or the web, Settings, Integrations, Email to Craft, Configure. Allow the address you send from there too.
+- **Blogger:** at blogger.com, Settings, Email, Post using email. **Save emails as draft posts** lets you look before a post goes public, **Publish email immediately** puts it straight on the blog.
 
-## Notes
-- The notepad lists every note, newest first, with its first line. Tap to open, **new** to start one, long-press to delete. A note left empty is thrown away.
-- **share** sends the note's typed text to any app.
-- Notes are saved as you go, as small files on the phone.
+Anyone who has one of these addresses can post with it, so they stay on the phone and out of Android's backups.
+
+## Nothing gets lost
+What you've caught stays on the page, even after a restart, until you clear it. When you come back from sending, mbNotes asks whether it arrived: **yes, clear it** or **keep**. **undo clear** brings it back until you start something new or the app restarts.
+
+mbNotes asks for no permissions and doesn't use the network itself.
