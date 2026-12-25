@@ -12,7 +12,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbAir:** Wi-Fi with channel charts, Bluetooth LE scanner, NFC reader, cell towers (2026-12-03)
 - **mbClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (2026-12-03), plus a home-screen dial timer widget (2026-12-04)
 - **mbHome:** minimal text launcher with pinned apps and type-to-search (2026-12-04), plus acme-style commands (written 2026-12-04, being tested)
-- **mbNotes:** Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), scrub to erase and Assist (written 2026-12-04, being tested). The first step of mbML.
+- **mbNotes:** quick capture, type or dictate a thought, add pictures, and send it to Claude, Craft or any app (rewritten 2026-12-25, being tested). It began on 2026-12-04 as a Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), the first step of mbML.
 - **mbCal:** read-only calendar viewer with day, week, month and year views in the paper-and-ink style, from the calendars synced to the phone (2026-12-05)
 - **mbDrawer:** port of the Mac's Text Drawer widget (my_web_clocks): text from the Share sheet, a Quick Settings tile or a drop kept as cards, plus a home-screen widget (written 2026-12-05, being tested)
 - **mbGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
@@ -41,6 +41,6 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbPad gestures:** trigger keys with hand gestures from mbML
 - **mbClock extras:** several timers at once, alarms, world clocks
 - **More Plan 9:** serve the phone as files over 9P (sensors, battery, notify, clipboard), mountable from claudebox and the Macs; a plumber for shared text
-- **mbNotes extras:** Newton shape cleanup (taken out for now), word-level scrub, beaming notes between phones
+- **mbNotes extras:** taking shares from other apps, a Quick Settings tile or widget to open it
 - **Replicants on mbHome** (from BeOS): live pieces of the other apps on the home screen, such as mbClock's timer wedge, SomaFM's current track or a mbLog sparkline
 - **Shared code:** once there are five or more apps, move the common theme, sparkline and CSV code into a shared library module

@@ -36,7 +36,7 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Shared text runs as a command: mbNotes' Assist, or Share from any app -->
+            <!-- Shared text runs as a command: Share from any app -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
