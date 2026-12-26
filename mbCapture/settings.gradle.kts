@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "mbNotes"
+rootProject.name = "mbCapture"
 include(":app")

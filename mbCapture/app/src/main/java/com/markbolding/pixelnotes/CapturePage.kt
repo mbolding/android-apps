@@ -29,10 +29,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -52,12 +50,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.max
 
-/** The page's text, and the ruled lines it sits on. */
+/** The page's text size and line spacing. */
 private val TEXT = 17.sp
 private val LINE = 27.sp
 
 @OptIn(ExperimentalFoundationApi::class)
-/** The whole app: a ruled page to type or talk on, its pictures, and where to send it. */
+/** The whole app: a page to type or talk on, its pictures, and where to send it. */
 @Composable
 fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
     val ctx = LocalContext.current
@@ -188,14 +186,6 @@ fun CapturePage(themeMode: Int, onTheme: (Int) -> Unit) {
                     .fillMaxSize()
                     .contentReceiver(receive)
                     .clipToBounds()
-                    .drawBehind {
-                        val step = LINE.toPx()
-                        var y = step - scroll.value % step
-                        while (y < size.height) {
-                            drawLine(pal.hair, Offset(0f, y), Offset(size.width, y), 1f)
-                            y += step
-                        }
-                    }
                     .focusRequester(focus),
                 decorator = { inner ->
                     Box {
@@ -300,7 +290,7 @@ private fun AddressPage(t: Target, onDone: () -> Unit) {
         Hairline()
         Spacer(Modifier.height(8.dp))
         Hint("${t.label} gives you a private email address. Paste it here once. ${t.where}")
-        Hint("Anyone who has the address can post with it, so mbNotes keeps it on this phone and out of backups.")
+        Hint("Anyone who has the address can post with it, so mbCapture keeps it on this phone and out of backups.")
         BasicTextField(
             state = field,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = pal.ink),

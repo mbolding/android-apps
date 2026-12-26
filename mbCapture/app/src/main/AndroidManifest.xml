@@ -12,7 +12,7 @@
     </queries>
 
     <application
-        android:label="mbNotes"
+        android:label="mbCapture"
         android:dataExtractionRules="@xml/backup"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -28,7 +28,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- mbNotes in the Share sheet: words and pictures land on the capture page -->
+            <!-- mbCapture in the Share sheet: words and pictures land on the capture page -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

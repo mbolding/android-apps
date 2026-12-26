@@ -202,7 +202,7 @@ object Capture {
 
     private fun uriOf(ctx: Context, f: File): Uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
 
-    /** A new file for the camera app to fill. Its name is saved, in case Android closes mbNotes meanwhile. */
+    /** A new file for the camera app to fill. Its name is saved, in case Android closes mbCapture meanwhile. */
     fun cameraFile(ctx: Context): Uri {
         val f = File(dir(ctx), UUID.randomUUID().toString() + ".jpg")
         prefs(ctx).edit().putString("camera", f.name).commit()
@@ -317,6 +317,6 @@ object Capture {
     }
 
     fun copy(ctx: Context) {
-        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mbNotes", text.trim()))
+        ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mbCapture", text.trim()))
     }
 }

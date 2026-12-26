@@ -1,6 +1,6 @@
 # mbCat: developer notes
 
-A live cat spotter, the second step of mbML in `APP_IDEAS.md` (mbNotes' handwriting was the first). Package `com.markbolding.mbcat`. AGP 9.5.3 / Gradle 9.6.0. Permission: CAMERA only, no INTERNET.
+A live cat spotter, the second step of mbML in `APP_IDEAS.md` (the handwriting in mbNotes, now mbCapture, was the first). Package `com.markbolding.mbcat`. AGP 9.5.3 / Gradle 9.6.0. Permission: CAMERA only, no INTERNET.
 
 ## Mark's choices
 - Any cat, not telling his own cats apart. Recognizing particular cats would need a few photos of each and an embedding model (MediaPipe Image Embedder, then nearest neighbour), a possible step two.
