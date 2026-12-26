@@ -10,6 +10,7 @@ A read-only calendar viewer: day, week, month and year views of the calendars sy
 - Reads `CalendarContract.Instances` with READ_CALENDAR, so it sees every calendar synced to the phone (Google, Exchange, ...) with repeating events expanded. No sign-in or API key.
 - All-day events are stored at UTC midnight and moved to local midnight.
 - A ContentObserver on `CalendarContract.CONTENT_URI` (registered in onResume) refreshes when the calendar syncs.
+- The time shown (`now`) moves every 30 s, and at once in onResume, since a delay stops counting while the phone sleeps. When the day turns over, the page follows if it was on today.
 - Google starts secondary calendars with `sync_events = 0`. The calendar picker marks them "not synced"; tapping one asks for WRITE_CALENDAR, sets `sync_events = 1` and `visible = 1` on that calendar, and calls `ContentResolver.requestSync`. WRITE_CALENDAR is used for nothing else.
 - If READ_CALENDAR was refused twice, Android stops asking, so the first screen offers "open mbCal settings".
 

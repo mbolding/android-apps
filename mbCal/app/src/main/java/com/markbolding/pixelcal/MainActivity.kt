@@ -301,7 +301,9 @@ fun App(themeMode: Int, dark: Boolean, changes: Int, asked: LocalDate?, onAsked:
     var trail by remember { mutableStateOf(listOf<Int>()) }
 
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
+    // Starts over on every return to the app (changes goes up in onResume): the phone may have slept
+    // through the wait, and would otherwise show the old time, or yesterday, until it ran out.
+    LaunchedEffect(changes) {
         while (true) {
             now = System.currentTimeMillis()
             delay(30_000L - now % 30_000L)
