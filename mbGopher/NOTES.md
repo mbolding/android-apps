@@ -14,6 +14,7 @@ A port of Gopher Browser, one of Mark's Mac apps in [my_web_clocks](https://gith
 - URLs are strings parsed with `java.net.URI`, with `Url.loose` escaping spaces and non-ASCII first. URI quirks handled in `Uris`: hosts with underscores (no `host`, so read from the authority), and a bare `?query` link, which URI resolves without the last path segment.
 - Percent-escaping is done by hand (`Url.escape`) so `+` stays `+` and the gopher `%09` before a search's words round-trips.
 - Wide gopher menus and unwrapped text: `WideColumn` measures one monospaced character, sizes a `LazyColumn` to the longest line, and puts the whole list in one `horizontalScroll`, so every line scrolls together.
+- Back and forward keep each page (`Place`: the parsed page, its bytes and its `Spot`, the scroll states), so nothing is fetched again. Up to about 48 MB of pages are kept, nearest first; the rest keep only their spot and are fetched. Failed pages aren't kept, so going back to one tries again. The lists are in memory only, as before.
 - Saving uses ACTION_CREATE_DOCUMENT (`SaveDocument` contract in the activity). `Browser.askWhereToSave` launches it, `saveTo(uri)` writes; FTP files stream straight to the file however large. A failed save deletes the half-written document.
 - The home page is in prefs as `home` (default `gopher://sdf.org/`), the last page as `last`, bookmarks and history as JSON under `bookmarks` and `history`, plus `theme`, `zoom` and `wrap`.
 
@@ -23,7 +24,7 @@ A port of Gopher Browser, one of Mark's Mac apps in [my_web_clocks](https://gith
 - `Gemini.kt`: `Reply`, `GemLine`, `Uris`, `KnownServers`, `Tofu`, `Gemini` (fetch, gemtext), plus `Spartan` and `Finger`.
 - `FTP.kt`: anonymous FTP session (EPSV then PASV, data to the control host), MLSD and LIST parsing (Unix and DOS), natural sort.
 - `StartPages.kt`: `about:gemini` and `about:ftp`, copied from the Mac.
-- `Browser.kt`: `Location`, `Page`, `Visit`, `Bookmarks`, `History`, `Browser`.
+- `Browser.kt`: `Location`, `Page`, `Visit`, `Spot`, `Place`, `Bookmarks`, `History`, `Browser`.
 - `MainActivity.kt`: look block, activity, `BrowserScreen`, `PageView`, `MarksScreen`, `HistoryScreen`.
 
 ## Checked

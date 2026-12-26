@@ -343,7 +343,7 @@ fun Dial(
 // ===========================================================================
 
 @Composable
-fun TimerTab(onScreen: Boolean) {
+fun TimerTab(onScreen: Boolean, request: Long, onRequestHandled: () -> Unit) {
     val ctx = LocalContext.current
     val pal = LocalPal.current
     val e = TimerEngine
@@ -377,9 +377,23 @@ fun TimerTab(onScreen: Boolean) {
         if (ms > 0L) askNotif()
         e.set(ctx, ms, andStart = ms > 0L)
     }
+    /** Start [ms] on the smallest dial that holds it, so short times get a big wedge. */
+    fun goFitted(ms: Long) {
+        val fit = FACES.indexOfFirst { it.minutes * 60_000L >= ms }
+        pickFace(if (fit < 0) FACES.lastIndex else fit)
+        go(ms)
+    }
     fun tap() {
         if (!e.ringing && !e.running) askNotif()
         e.toggle(ctx)
+    }
+
+    // A timer asked for by another app, such as mbHome's "timer 5".
+    LaunchedEffect(request) {
+        if (request > 0L) {
+            goFitted(request)
+            onRequestHandled()
+        }
     }
 
     // Two clocks: every frame for the wedge (read only while drawing), and ten times a second
@@ -469,11 +483,7 @@ fun TimerTab(onScreen: Boolean) {
         Hairline()
         val presetIx = if (e.total % 60_000L == 0L) PRESETS.indexOf((e.total / 60_000L).toInt()) else -1
         TokenPicker("start", PRESETS.map { it.toString() }, presetIx, "min") { i ->
-            val ms = PRESETS[i] * 60_000L
-            // Use the smallest dial that holds it, so short times get a big wedge.
-            val fit = FACES.indexOfFirst { it.minutes * 60_000L >= ms }
-            pickFace(if (fit < 0) FACES.lastIndex else fit)
-            go(ms)
+            goFitted(PRESETS[i] * 60_000L)
         }
         TokenPicker("dial", FACES.map { it.minutes.toString() }, faceIx, "min") { pickFace(it) }
         if (!notifOn) {

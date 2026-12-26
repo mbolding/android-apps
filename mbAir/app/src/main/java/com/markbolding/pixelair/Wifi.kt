@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -160,15 +161,17 @@ fun WifiTab(active: Boolean) {
     var aps by remember { mutableStateOf<List<Ap>>(emptyList()) }
     var connected by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
-    var readAt by remember { mutableLongStateOf(0L) }
+    /** When the newest result was heard, on the elapsedRealtime clock, or 0. */
+    var heardAt by remember { mutableLongStateOf(0L) }
     var bandIdx by rememberSaveable { mutableIntStateOf(0) }
 
     @Suppress("DEPRECATION")
     fun read() {
         try {
-            aps = wm.scanResults.map { toAp(it) }.sortedByDescending { it.level }
+            val results = wm.scanResults
+            aps = results.map { toAp(it) }.sortedByDescending { it.level }
             connected = wm.connectionInfo?.bssid
-            readAt = System.currentTimeMillis()
+            heardAt = (results.maxOfOrNull { it.timestamp } ?: 0L) / 1000L   // from microseconds since boot
         } catch (e: SecurityException) {
             note = "needs the location permission"
         }
@@ -215,7 +218,7 @@ fun WifiTab(active: Boolean) {
         item {
             Column {
                 val counts = listOf("2.4", "5", "6").map { b -> aps.count { it.band == b } }
-                val age = if (readAt > 0) " · results ${(System.currentTimeMillis() - readAt) / 1000} s old" else ""
+                val age = rememberAge(heardAt, active)
                 Text(
                     "${aps.size} networks · ${counts[0]} on 2.4, ${counts[1]} on 5, ${counts[2]} on 6 GHz$age",
                     style = Num.copy(fontSize = 13.sp),
@@ -234,6 +237,21 @@ fun WifiTab(active: Boolean) {
         }
         items(shown, key = { it.bssid + it.freq }) { ap -> ApRow(ap, ap.bssid == connected) }
     }
+}
+
+/** " · results 12 s old", counting up while [active]. Empty if there's nothing to date. */
+@Composable
+fun rememberAge(heardAt: Long, active: Boolean): String {
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(heardAt, active) {
+        now = SystemClock.elapsedRealtime()
+        while (active) {
+            delay(1_000)
+            now = SystemClock.elapsedRealtime()
+        }
+    }
+    if (heardAt <= 0L) return ""
+    return " · results ${(now - heardAt).coerceAtLeast(0L) / 1000} s old"
 }
 
 /** Classic Wi-Fi analyzer view: each network is a trapezoid as wide as its channel, as tall as its signal. */

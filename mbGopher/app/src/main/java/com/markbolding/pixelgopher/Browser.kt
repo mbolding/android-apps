@@ -10,6 +10,8 @@ import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -115,6 +117,32 @@ sealed class Page {
     class Changed(val change: CertificateChanged) : Page()
 }
 
+/** How far a page is scrolled: down its list, sideways for wide text, and down a picture. */
+class Spot {
+    val list = LazyListState()
+    val sideways = ScrollState(0)
+    val picture = ScrollState(0)
+}
+
+/**
+ * A page behind or ahead of this one, kept with where it was scrolled to, so going back shows it
+ * just as it was. [page] is null if it never arrived or was let go to save memory: it's fetched again.
+ */
+private class Place(val title: String, val url: String, var page: Page?, var raw: ByteArray, val spot: Spot) {
+    /** Roughly the memory the page takes, in bytes. */
+    val size: Long
+        get() {
+            val p = page ?: return 0L
+            val shown = if (p is Page.Picture) p.image.width * p.image.height * 4L else raw.size * 4L
+            return raw.size + shown
+        }
+
+    fun letGo() {
+        page = null
+        raw = ByteArray(0)
+    }
+}
+
 /** Saved places, starting with SDF's gopherspace and Floodgap's, a few Gemini capsules, Spartan, finger and the start pages. */
 class Bookmarks(private val prefs: SharedPreferences) {
     val all = mutableStateListOf<Visit>()
@@ -215,6 +243,8 @@ class History(private val prefs: SharedPreferences) {
 class Browser(private val ctx: Context, private val prefs: SharedPreferences, private val scope: CoroutineScope) {
     companion object {
         const val DEFAULT_HOME = "gopher://sdf.org/"
+        /** How much memory pages behind and ahead may take, in bytes. */
+        private const val KEPT = 48_000_000L
     }
 
     val bookmarks = Bookmarks(prefs)
@@ -226,7 +256,7 @@ class Browser(private val ctx: Context, private val prefs: SharedPreferences, pr
         private set
     var page by mutableStateOf<Page?>(null)
         private set
-    /** Changes with every new page, to start it scrolled to the top. */
+    /** Changes with every new page, to start it scrolled to its own [spot]. */
     var pageId by mutableIntStateOf(0)
         private set
     var loading by mutableStateOf(false)
@@ -237,8 +267,16 @@ class Browser(private val ctx: Context, private val prefs: SharedPreferences, pr
     var note by mutableStateOf<String?>(null)
     var inputWords by mutableStateOf("")
 
-    private val back = mutableStateListOf<Visit>()
-    private val forward = mutableStateListOf<Visit>()
+    /** Where the page showing is scrolled to. */
+    var spot = Spot()
+        private set
+    /** Where the page on its way will be scrolled to. */
+    private var nextSpot = Spot()
+    /** The address [page] came from. While another page loads, [location] is already the new one. */
+    private var pageUrl: String? = null
+
+    private val back = mutableStateListOf<Place>()
+    private val forward = mutableStateListOf<Place>()
     private var raw = ByteArray(0)
     private var job: Job? = null
     /** Spartan addresses reached by a "=:" link, which ask for words before they're fetched. */
@@ -329,29 +367,71 @@ class Browser(private val ctx: Context, private val prefs: SharedPreferences, pr
             download(loc.address, title)
             return
         }
-        location?.let {
-            back.add(Visit(this.title, it.url))
+        here()?.let {
+            back.add(it)
             forward.clear()
+            trim()
         }
         load(loc, title)
+    }
+
+    /** The place being left. A page that failed isn't kept, so coming back to it tries again. */
+    private fun here(): Place? {
+        val url = location?.url ?: return null
+        val arrived = pageUrl == url
+        val keep = page?.takeIf { arrived && it !is Page.Failure && it !is Page.Changed }
+        return Place(title, url, keep, if (keep != null) raw else ByteArray(0), if (arrived) spot else nextSpot)
+    }
+
+    /** Lets go of the pages furthest away once the kept ones take too much memory. */
+    private fun trim() {
+        var total = 0L
+        for (i in 0 until maxOf(back.size, forward.size)) {
+            for (place in listOfNotNull(back.getOrNull(back.lastIndex - i), forward.getOrNull(forward.lastIndex - i))) {
+                total += place.size
+                if (total > KEPT) place.letGo()
+            }
+        }
+    }
+
+    /** Shows a place again as it was left, or fetches it if its page wasn't kept. */
+    private fun show(place: Place, loc: Location) {
+        val kept = place.page
+        if (kept == null) {
+            load(loc, place.title, place.spot)
+            return
+        }
+        stop()
+        note = null
+        inputWords = ""
+        arrive(loc, place.title)
+        // Still on screen if the page left behind never arrived.
+        if (kept === page) pageUrl = loc.url
+        else {
+            nextSpot = place.spot
+            show(kept, place.raw)
+        }
     }
 
     fun goBack() {
         val previous = back.removeLastOrNull() ?: return
         val loc = Location.parse(previous.url) ?: return
-        location?.let { forward.add(Visit(title, it.url)) }
-        load(loc, previous.title)
+        here()?.let { forward.add(it) }
+        trim()
+        show(previous, loc)
     }
 
     fun goForward() {
         val next = forward.removeLastOrNull() ?: return
         val loc = Location.parse(next.url) ?: return
-        location?.let { back.add(Visit(title, it.url)) }
-        load(loc, next.title)
+        here()?.let { back.add(it) }
+        trim()
+        show(next, loc)
     }
 
     fun reload() {
-        location?.let { load(it, title) }
+        val failed = page is Page.Failure || page is Page.Changed
+        location?.let { load(it, title, if (failed) spot else Spot()) }
     }
 
     fun stop() {
@@ -369,8 +449,9 @@ class Browser(private val ctx: Context, private val prefs: SharedPreferences, pr
         }
     }
 
-    private fun load(loc: Location, title: String) {
+    private fun load(loc: Location, title: String, at: Spot = Spot()) {
         job?.cancel()
+        nextSpot = at
         arrive(loc, title)
         loading = true
         received = 0
@@ -410,6 +491,8 @@ class Browser(private val ctx: Context, private val prefs: SharedPreferences, pr
     private fun show(p: Page, bytes: ByteArray = ByteArray(0)) {
         page = p
         raw = bytes
+        spot = nextSpot
+        pageUrl = location?.url
         pageId++
         val loc = location ?: return
         if (p !is Page.Failure && p !is Page.Changed && p !is Page.Input) history.add(Visit(title, loc.url))

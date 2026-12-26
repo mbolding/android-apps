@@ -5,7 +5,7 @@ Explores the radio environment around the phone: Wi-Fi networks, Bluetooth devic
 ## Wi-Fi
 - Every network in range with its signal in dBm, band, channel, channel width, Wi-Fi standard (4, 5, 6, 7) and security (open, WPA2, WPA3, enterprise...). The network this phone is on is marked in red.
 - A channel chart for each band (2.4, 5, 6 GHz) in the classic Wi-Fi analyzer style: each network is a trapezoid as wide as its channel and as tall as its signal, so crowded channels are obvious. The strongest few are labeled.
-- Scans every 30 seconds. Android allows an app only 4 Wi-Fi scans per 2 minutes, so results can be up to a couple of minutes old; turning off **Wi-Fi scan throttling** in Developer options removes the limit.
+- Scans every 30 seconds. Android allows an app only 4 Wi-Fi scans per 2 minutes, so results can be up to a couple of minutes old, and the line at the top counts how old; turning off **Wi-Fi scan throttling** in Developer options removes the limit.
 
 ## Bluetooth
 - A live Bluetooth LE scan: every device heard in the last 2 minutes, strongest first, with a signal sparkline.

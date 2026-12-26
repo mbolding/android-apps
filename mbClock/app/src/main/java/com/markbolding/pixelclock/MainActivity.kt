@@ -66,6 +66,9 @@ fun Context.findActivity(): Activity? {
 
 const val EXTRA_TAB = "tab"
 
+/** Start the timer, for the number of seconds (an int) in the "seconds" extra. mbHome's timer command sends it. */
+const val ACTION_START_TIMER = "com.markbolding.action.START_TIMER"
+
 data class Pal(val paper: Color, val ink: Color, val muted: Color, val hair: Color, val accent: Color)
 
 val LightPal = Pal(
@@ -175,6 +178,17 @@ class MainActivity : ComponentActivity() {
     /** A tab asked for by a notification tap, or -1. */
     private var tabRequest by mutableIntStateOf(-1)
 
+    /** A timer asked for by another app, in ms, or 0. */
+    private var timerRequest by mutableLongStateOf(0L)
+
+    private fun takeTimer(i: Intent) {
+        if (i.action != ACTION_START_TIMER) return
+        val seconds = i.getIntExtra("seconds", 0)
+        if (seconds !in 1..86_400) return
+        tabRequest = 1
+        timerRequest = seconds * 1000L
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -182,6 +196,10 @@ class MainActivity : ComponentActivity() {
         Stopwatch.init(this)
         ClockSettings.init(this)
         tabRequest = intent.getIntExtra(EXTRA_TAB, -1)
+        // Not when Android rebuilds the screen or reopens it from recents: that timer already ran.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            takeTimer(intent)
+        }
         val prefs = prefs(this)
 
         setContent {
@@ -216,6 +234,8 @@ class MainActivity : ComponentActivity() {
                             },
                             tabRequest = tabRequest,
                             onTabHandled = { tabRequest = -1 },
+                            timerRequest = timerRequest,
+                            onTimerHandled = { timerRequest = 0L },
                         )
                     }
                 }
@@ -227,6 +247,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val t = intent.getIntExtra(EXTRA_TAB, -1)
         if (t >= 0) tabRequest = t
+        takeTimer(intent)
     }
 
     override fun onResume() {
@@ -252,6 +273,8 @@ fun App(
     onTheme: (Int) -> Unit,
     tabRequest: Int,
     onTabHandled: () -> Unit,
+    timerRequest: Long,
+    onTimerHandled: () -> Unit,
 ) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
@@ -346,7 +369,7 @@ fun App(
                         },
                         onDesk = { desk = true },
                     )
-                    1 -> TimerTab(onScreen)
+                    1 -> TimerTab(onScreen, timerRequest, onTimerHandled)
                     else -> StopwatchTab(onScreen)
                 }
             }

@@ -8,8 +8,10 @@ import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -304,6 +306,10 @@ fun describe(spec: String): String {
 
 @SuppressLint("MissingPermission")   // callers check BLUETOOTH_CONNECT first
 class HidController(context: Context) {
+    private companion object {
+        const val OFF = "Bluetooth is off, turn it on to carry on"
+    }
+
     private val appContext = context.applicationContext
     private val adapter: BluetoothAdapter? =
         (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
@@ -324,11 +330,46 @@ class HidController(context: Context) {
     @Volatile private var hid: BluetoothHidDevice? = null
     @Volatile private var target: BluetoothDevice? = null
 
+    /** True once Android has been asked for the keyboard service. It hands it over again by itself after Bluetooth has been off. */
+    private var asked = false
+
+    private val bluetoothSwitch = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
+                // Without the permission, the screen asks for it and starts things once it has it.
+                BluetoothAdapter.STATE_ON -> if (hasBtPermission(c)) {
+                    start()
+                    main.postDelayed(askAgain, 3_000L)
+                }
+                BluetoothAdapter.STATE_TURNING_OFF, BluetoothAdapter.STATE_OFF -> {
+                    main.removeCallbacks(askAgain)
+                    hid = null
+                    registered = false
+                    updateHost(null)
+                    status = OFF
+                }
+            }
+        }
+    }
+
+    /** In case Android didn't hand the service over again by itself. */
+    private val askAgain = Runnable {
+        if (hid == null) {
+            asked = false
+            start()
+        }
+    }
+
     init {
         // Actions run one at a time, in order, off the main thread.
         scope.launch {
             for (a in queue) runCatching { perform(a) }
         }
+        // EXPORTED because the Bluetooth part of Android isn't "the system" by the rule for
+        // NOT_EXPORTED. Only Android can send this broadcast, so nobody can fake it.
+        ContextCompat.registerReceiver(
+            appContext, bluetoothSwitch, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED
+        )
     }
 
     fun nameOf(d: BluetoothDevice): String =
@@ -345,7 +386,11 @@ class HidController(context: Context) {
         target = d
     }
 
-    private fun idleStatus() = if (registered) "ready, not connected" else "not registered as a keyboard"
+    private fun idleStatus() = when {
+        adapter?.isEnabled != true -> OFF
+        registered -> "ready, not connected"
+        else -> "not registered as a keyboard"
+    }
 
     private fun lastHost(): BluetoothDevice? {
         val addr = prefs.getString("lastHost", null) ?: return null
@@ -408,6 +453,7 @@ class HidController(context: Context) {
     private val listener = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
             if (profile != BluetoothProfile.HID_DEVICE) return
+            if (hid != null && registered) return
             val h = proxy as BluetoothHidDevice
             hid = h
             val sdp = BluetoothHidDeviceAppSdpSettings(
@@ -426,10 +472,11 @@ class HidController(context: Context) {
             hid = null
             registered = false
             updateHost(null)
-            status = "Bluetooth keyboard service stopped"
+            status = if (adapter?.isEnabled == true) "Bluetooth keyboard service stopped" else OFF
         }
     }
 
+    /** Become a keyboard. Safe to call again: it does nothing once that's under way. */
     fun start() {
         val a = adapter
         if (a == null) {
@@ -437,12 +484,15 @@ class HidController(context: Context) {
             return
         }
         if (!a.isEnabled) {
-            status = "Bluetooth is off, turn it on and reopen mbPad"
+            status = OFF
             return
         }
         if (hid == null) {
             status = "starting…"
+            if (asked) return
+            asked = true
             if (!a.getProfileProxy(appContext, listener, BluetoothProfile.HID_DEVICE)) {
+                asked = false
                 status = "Bluetooth keyboard mode isn't available on this phone"
             }
         }
@@ -461,6 +511,8 @@ class HidController(context: Context) {
     }
 
     fun stop() {
+        runCatching { appContext.unregisterReceiver(bluetoothSwitch) }
+        main.removeCallbacks(askAgain)
         val h = hid
         if (h != null) {
             runCatching { h.unregisterApp() }
@@ -629,6 +681,14 @@ fun hasBtPermission(ctx: Context) = BT_PERMS.all {
 class MainActivity : ComponentActivity() {
     private lateinit var hid: HidController
 
+    /** Goes up on every return to the app, to look at the permission again. */
+    private var returns by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        returns++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -663,7 +723,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalPal provides pal) {
                 MaterialTheme(colorScheme = scheme, typography = typo) {
                     Surface(Modifier.fillMaxSize(), color = pal.paper, contentColor = pal.ink) {
-                        App(hid, prefs, themeMode) { m ->
+                        App(hid, prefs, returns, themeMode) { m ->
                             themeMode = m
                             prefs.edit().putInt("theme", m).apply()
                         }
@@ -699,7 +759,7 @@ fun ActionText(label: String, color: Color = Color.Unspecified, onClick: () -> U
 }
 
 @Composable
-fun App(hid: HidController, prefs: SharedPreferences, themeMode: Int, onTheme: (Int) -> Unit) {
+fun App(hid: HidController, prefs: SharedPreferences, returns: Int, themeMode: Int, onTheme: (Int) -> Unit) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
     val view = LocalView.current
@@ -709,6 +769,8 @@ fun App(hid: HidController, prefs: SharedPreferences, themeMode: Int, onTheme: (
         ActivityResultContracts.RequestMultiplePermissions()
     ) { res -> granted = res.values.all { it } }
     LaunchedEffect(Unit) { if (!granted) askPerms.launch(BT_PERMS) }
+    // The permission may have been given in Settings while mbPad was away.
+    LaunchedEffect(returns) { granted = hasBtPermission(ctx) }
     LaunchedEffect(granted) { if (granted) hid.start() }
     LaunchedEffect(hid.connected) { view.keepScreenOn = hid.connected }
 

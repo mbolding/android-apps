@@ -1,6 +1,6 @@
 # mbGauss: developer notes
 
-The first app. A live magnetometer gaussmeter plus a list of every sensor on the phone. Package `com.markbolding.pixelgauss`. AGP 9.2.1 / Gradle 9.4.1 (upgrade only when changing it).
+The first app. A live magnetometer gaussmeter plus a list of every sensor on the phone. Package `com.markbolding.pixelgauss`. AGP 9.5.3 / Gradle 9.6.0.
 
 ## What it does
 - |B| in µT and G, **tare** to subtract Earth's field, a |B| sparkline with preset scales (auto, 100, 500, 1k, 5k µT), X/Y/Z small multiples on a shared scale, CSV logging through the system save dialog, and a Sensors tab.
@@ -8,6 +8,7 @@ The first app. A live magnetometer gaussmeter plus a list of every sensor on the
 
 ## Lessons
 - Read the changing state (`mag.tick`) inside the Canvas draw block, not only in the composable around it, or Compose skips redraws and the plots update in jumps.
+- The activity handles uiMode and the other config changes itself. Before 0.2 a light/dark switch rebuilt it, and `onDestroy` closed the CSV.
 
 ## Ideas
 - Plot or log any sensor picked from the Sensors tab (mbLog now does this).

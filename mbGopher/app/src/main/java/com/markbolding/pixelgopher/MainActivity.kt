@@ -233,15 +233,15 @@ fun day(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneId.syste
 
 /** A lazy list as wide as its widest line, scrolled sideways as a whole, for menus and text kept as the server set it. */
 @Composable
-fun WideColumn(longest: Int, mono: TextStyle, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+fun WideColumn(longest: Int, mono: TextStyle, spot: Spot, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val charPx = remember(mono) { measurer.measure("0000000000", mono).size.width / 10f }
     val wide: Dp = with(density) { (charPx * (longest + 3)).toDp() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = maxWidth
-        Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
-            LazyColumn(Modifier.width(maxOf(wide, screen)).fillMaxHeight(), content = content)
+        Box(Modifier.fillMaxSize().horizontalScroll(spot.sideways)) {
+            LazyColumn(Modifier.width(maxOf(wide, screen)).fillMaxHeight(), state = spot.list, content = content)
         }
     }
 }
@@ -448,12 +448,15 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
         onHold(v)
     }
 
+    // The browser keeps the scrolling with the page, so going back finds the same place.
+    val spot = b.spot
+
     when (val p = b.page) {
         null -> Hint("Loading…")
 
         is Page.Menu -> {
             val longest = remember(p) { p.items.maxOfOrNull { it.display.length } ?: 0 }
-            SelectionContainer { WideColumn(longest, mono) {
+            SelectionContainer { WideColumn(longest, mono, spot) {
                 items(p.items, key = { it.id }) { item ->
                     val link = item.kind != Kind.INFO && item.kind != Kind.ERROR
                     Row(
@@ -488,19 +491,19 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
             val lines = remember(p) { p.text.split("\n") }
             SelectionContainer {
                 if (wrap) {
-                    LazyColumn(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), state = spot.list) {
                         items(lines.size) { i -> Text(lines[i].ifEmpty { " " }, style = mono) }
                     }
                 } else {
                     val longest = remember(p) { lines.maxOfOrNull { it.length } ?: 0 }
-                    WideColumn(longest, mono) {
+                    WideColumn(longest, mono, spot) {
                         items(lines.size) { i -> Text(lines[i].ifEmpty { " " }, style = mono, softWrap = false) }
                     }
                 }
             }
         }
 
-        is Page.Gemtext -> SelectionContainer { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        is Page.Gemtext -> SelectionContainer { LazyColumn(Modifier.fillMaxSize(), state = spot.list, contentPadding = PaddingValues(bottom = 16.dp)) {
             items(p.lines.size) { i ->
                 when (val line = p.lines[i]) {
                     is GemLine.Text ->
@@ -550,14 +553,14 @@ fun PageView(b: Browser, zoom: Float, wrap: Boolean, onHold: (Visit) -> Unit) {
             }
         } }
 
-        is Page.Picture -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        is Page.Picture -> Column(Modifier.fillMaxSize().verticalScroll(spot.picture)) {
             Image(p.image, contentDescription = b.title, contentScale = ContentScale.Inside, modifier = Modifier.fillMaxWidth())
         }
 
         is Page.Folder -> {
             val folder = (b.location as? Location.FtpAt)?.link ?: ""
             val l = p.listing
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), state = spot.list) {
                 if (l.message.isNotBlank()) item {
                     Text(l.message, style = mono.copy(color = pal.muted), modifier = Modifier.padding(bottom = 10.dp))
                 }
