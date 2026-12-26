@@ -28,5 +28,6 @@ Pairing from the phone's own Bluetooth settings also works.
 ## Notes
 
 - Uses Android's Bluetooth HID device API (Android 9+, this build needs Android 12+). Only one app at a time can act as a Bluetooth keyboard.
+- If Bluetooth is off, mbPad says so, and carries on by itself when you turn it on.
 - The screen stays on while connected. The keyboard registration lasts while the app is open, including with the screen locked.
-- Same toolchain as mbGauss: AGP 9.2.1 with built-in Kotlin, Gradle 9.4.1, Compose.
+- Built with AGP 9.5.3 (built-in Kotlin), Gradle 9.6.0 and Compose.
