@@ -209,7 +209,8 @@ object Commands {
             ?: return null
         if (secs !in 1..86_400) return null
         return Cmd("start a ${human(secs)} timer") { ctx ->
-            start(
+            // mbClock's dial if it's here, otherwise the phone's own clock app.
+            if (MbApps.timer(ctx, secs)) null else start(
                 ctx, Intent(AlarmClock.ACTION_SET_TIMER)
                     .putExtra(AlarmClock.EXTRA_LENGTH, secs)
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
@@ -531,7 +532,7 @@ object Commands {
 # to the saved copy, Del to close. Save it empty to get the original back.
 #
 # Built in:
-#   timer 5   timer 90s   timer 1.5h   timer 4:30     start a timer
+#   timer 5   timer 90s   timer 1.5h   timer 4:30     start a timer in mbClock
 #   alarm 6:30   alarm 7am                            set an alarm
 #   call 2055551234, or call NAME                     the dialer, number ready
 #   text NAME see you at 6                            Messages, text ready

@@ -13,8 +13,11 @@ Desk clock, dial timer and stopwatch, plus a home-screen dial timer widget (mode
 ## Permissions
 POST_NOTIFICATIONS (asked on the first timer start), USE_EXACT_ALARM (plus SCHEDULE_EXACT_ALARM for API 32 and below), VIBRATE. No orientation lock, so landscape gives a bigger desk clock.
 
+## Started from mbHome
+mbHome's `timer 5` sends `com.markbolding.action.START_TIMER` with an int `seconds` (1 s to 24 h). It opens the Timer tab and starts the smallest dial that fits, replacing the timer that was there. Any app can send it. `AlarmClock.ACTION_SET_TIMER` isn't handled, so other apps' timers still go to the phone's clock app.
+
 ## Known quirk
 The widget's dial bitmap keeps the old colours after a light/dark switch until its next redraw.
 
 ## Ideas
-Handle `AlarmClock.ACTION_SET_TIMER` so mbHome's `timer 5` runs this dial; several timers; alarms; world clocks.
+Several timers; alarms; world clocks.
