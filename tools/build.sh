@@ -1,5 +1,6 @@
 #!/bin/bash
 # Build one app, several, or all of them:  tools/build.sh [mbCal mbDrawer ...]
+# "All" means the top-level app folders; archived apps build only when named (tools/build.sh archive/mbSand).
 # Each app is its own Gradle project, so this runs ./gradlew assembleDebug in each folder
 # and prints one line per app. Logs go to /tmp/build-<App>.log.
 cd "$(dirname "$0")/.." || exit 1
@@ -20,12 +21,13 @@ failed=0
 for app in "${apps[@]}"; do
   if [ ! -f "$app/gradlew" ]; then echo "$app: no such app"; failed=1; continue; fi
   chmod +x "$app/gradlew"
+  log="/tmp/build-${app//\//-}.log"
   start=$(date +%s)
-  if (cd "$app" && ./gradlew --console=plain -q assembleDebug) >"/tmp/build-$app.log" 2>&1; then
+  if (cd "$app" && ./gradlew --console=plain -q assembleDebug) >"$log" 2>&1; then
     echo "$app: ok ($(( $(date +%s) - start )) s)"
   else
-    echo "$app: FAILED, see /tmp/build-$app.log"
-    grep -E "^e: |error:|What went wrong" -A2 "/tmp/build-$app.log" | head -20
+    echo "$app: FAILED, see $log"
+    grep -E "^e: |error:|What went wrong" -A2 "$log" | head -20
     failed=1
   fi
 done

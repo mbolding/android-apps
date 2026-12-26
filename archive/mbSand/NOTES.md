@@ -1,5 +1,7 @@
 # mbSand: developer notes
 
+**Archived 2026-12-25** at Mark's request: kept here whole, left out of `tools/build.sh` and `tools/make_icons.py` unless named. It still builds with `tools/build.sh archive/mbSand`.
+
 A sand, water and mercury toy. Package `com.markbolding.mbsand`. AGP 9.5.3 / Gradle 9.6.0. No permissions, no extra libraries, all physics written here. Needs OpenGL ES 3.1 (compute shaders), which every recent phone has.
 
 ## Files

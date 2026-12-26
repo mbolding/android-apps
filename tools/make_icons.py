@@ -24,6 +24,9 @@ def stroke(d, color, width, cap="butt", mono_alpha=1.0):
 
 ICONS = {}
 
+# Retired apps live in archive/<App>. Their icons stay here but are only written with --archived.
+ARCHIVED = {"mbSand"}
+
 # mbGauss: horseshoe magnet, red north pole, grey south pole, two field lines.
 ICONS["mbGauss"] = [
     stroke("M43,37 A11,11 0 0 1 65,37", MUTED, 1.6, mono_alpha=0.6),
@@ -250,9 +253,12 @@ COLOR = f'''<?xml version="1.0" encoding="utf-8"?>
 
 if __name__ == "__main__":
     repo, preview = sys.argv[1], sys.argv[2]
+    archived = "--archived" in sys.argv[3:]
     os.makedirs(preview, exist_ok=True)
     for app, shapes in ICONS.items():
-        res = os.path.join(repo, app, "app/src/main/res")
+        if app in ARCHIVED and not archived:
+            continue
+        res = os.path.join(repo, "archive" if app in ARCHIVED else "", app, "app/src/main/res")
         for sub in ("drawable", "mipmap-anydpi-v26", "values"):
             os.makedirs(os.path.join(res, sub), exist_ok=True)
         open(os.path.join(res, "drawable/ic_launcher_foreground.xml"), "w").write(vector(shapes, False))
