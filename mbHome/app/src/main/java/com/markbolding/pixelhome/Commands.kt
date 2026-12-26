@@ -86,7 +86,7 @@ object Commands {
     private fun file(ctx: Context) = File(ctx.filesDir, "commands.txt")
 
     /** Your words: "word = what it does" lines. */
-    private fun rules(): Map<String, String> = text.lines().mapNotNull { line ->
+    fun rules(): Map<String, String> = text.lines().mapNotNull { line ->
         val l = line.trim()
         if (l.startsWith("#") || !l.contains('=')) return@mapNotNull null
         val k = l.substringBefore('=').trim().lowercase()
@@ -548,6 +548,7 @@ object Commands {
 #   cal fri   cal jan 12   cal 1/12   cal tomorrow    that day in mbCal
 #   2+2*3   sqrt(2)   2^10   17%5   2*pi              arithmetic; Go copies it
 #   example.com                                       opens a web address
+#   ?   (or help)                                     lists every command
 #
 # Your own words, one per line:  word = what it does
 # A URI (https:, tel:, smsto:, mailto:, geo:) opens; anything else runs as

@@ -19,6 +19,8 @@ A minimal text launcher: a home screen of words instead of icons, with acme-styl
 ## Commands, acme style
 Borrowed from Plan 9's acme editor, where any text is a command. Type a command in search: the top result (red, underlined) says what it will do, and Go does it. Apps that also match are listed under it.
 
+**Forgotten one?** Type `?` or `help` and every command is listed, your own words too. Tap a line to have it typed for you. Put `?` on the tag line to have the list one tap away. As you type an app's name, one quiet line above the keyboard also mentions a command that fits: `so` shows *soma groove, play a SomaFM channel*. Tap it to have the command typed, or ignore it, Go still opens the app.
+
 - `timer 5`, `timer 90s`, `timer 4:30`, `alarm 6:30`, `alarm 7am` (handed to the phone's clock app)
 - `call 2055551234`, `text NAME see you at 6`, `mail NAME subject` (these open the dialer, Messages or email with everything filled in; you press call or send)
 - `g plan 9` (Google results in the browser), `map coffee`, `example.com`
