@@ -30,7 +30,7 @@ object Help {
 
     private val APPS = listOf(
         HelpLine("cap buy milk", "add words to mbCapture", "cap ", "mbCapture"),
-        HelpLine("soma groove", "play a SomaFM channel", "soma ", "mbSoma"),
+        HelpLine("soma groove", "play a SomaFM channel", "soma ", "mbRadio"),
         HelpLine("radio fip", "play a station in mbRadio", "radio ", "mbRadio"),
         HelpLine("cal fri", "a day in mbCal, also jan 12, 1/12, 12", "cal ", "mbCal"),
     )

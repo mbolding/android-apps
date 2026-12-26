@@ -16,7 +16,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbCal:** read-only calendar viewer with day, week, month and year views in the paper-and-ink style, from the calendars synced to the phone (2026-12-05)
 - **mbDrawer:** port of the Mac's Text Drawer widget (my_web_clocks): text from the Share sheet, a Quick Settings tile or a drop kept as cards, plus a home-screen widget (written 2026-12-05, being tested)
 - **mbGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
-- **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12, being tested)
+- **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12), and SomaFM's channels too, so it can take over from mbSoma (2026-12-26, being tested)
 - **mbSand:** sand, water and mercury toy (GPU material point method physics), pushed with a finger or poured by tilting, plus ink walls (written 2026-12-12, archived 2026-12-25, now in `archive/mbSand`)
 - **mbCat:** cat spotter with a live camera view, boxes and confidence from an on-device object detector (MediaPipe, EfficientDet-Lite0), a sightings count and snapshots (written 2026-12-12, being tested). The second step of mbML.
 - **mbForecast:** log of the Weather Service's Birmingham forecasts against the airport's readings, with each forecast's usual error, a rain record and the past year built in (written 2026-12-25, being tested)

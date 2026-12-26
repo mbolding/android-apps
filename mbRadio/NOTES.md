@@ -1,11 +1,13 @@
 # mbRadio: developer notes
 
-An internet radio player with a fixed station list. Package `com.markbolding.mbradio`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer, a copy of mbSoma's), `Reconnect.kt`, `SleepTimer.kt` and `MainActivity.kt` (station list, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
+An internet radio player with a fixed station list and SomaFM's channels. Package `com.markbolding.mbradio`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer, a copy of mbSoma's), `Reconnect.kt`, `SleepTimer.kt`, `Soma.kt` (SomaFM's channels, tracks and streams) and `MainActivity.kt` (station list, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
 
 ## Choices Mark made (2026-12-12)
 - The list is fixed in the app. No editing on the phone, no sync with a web page, no Radio Browser search.
-- SomaFM stays in mbSoma, which is unchanged.
 - Radio Garden and Radiooooo (map sites, not streams) are left out. Oroko Radio is left out: it went on indefinite hiatus in April 2026.
+
+Merging mbSoma in (2026-12-26):
+- One app instead of two, as simple to look at as before, and no long lists. He picked three words, ★ / radio / soma, over two words with separate favorites.
 
 ## Stations
 All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to `STATIONS` and, if it's a new group, to `GROUPS`.
@@ -40,6 +42,14 @@ All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to
 - Everything else (audio focus, noisy pause, WAKE_MODE_NETWORK) is as in mbSoma, and `Reconnect.kt` and `SleepTimer.kt` are the same in both apps.
 
 - **From mbHome:** the activity takes `com.markbolding.action.PLAY` with a `query` extra. `findStation` ranks names first, then place and group. It waits up to 20 s for the player, then gives up, so music never starts late by surprise. Any app can send it, but it can only pick a station from the list.
+- **mbHome's extra:** `list` = `soma` means a SomaFM channel, and without a `query` it only opens that list. A `radio` name that fits no station is tried on SomaFM.
+
+## SomaFM
+- Channels: `https://api.somafm.com/channels.json`; recent tracks: `https://somafm.com/songs/{id}.json`. mbSoma's notes describe the fields. Streams: AAC highest, then MP3 highest, from the first `FileN=` line of the `.pls`.
+- Channels are fetched every 2 minutes and tracks every 30 seconds, only while the app is on screen and shows something from SomaFM. The channel list is cached in prefs (`channels`).
+- A channel's id has `soma:` in front (`soma:groovesalad`) wherever it sits beside station ids: the player's media id, `favorites` and `last`. mbSoma's own prefs (`pixelsoma`) have the bare id.
+- The busiest eight are picked when the list opens and keep their order, so rows don't move under your finger.
+- The words are a sticky header, item 2 of the list. `show()` relies on that index.
 
 ## Ideas
 - Show NTS's next show, or Radio Swiss Classic's and FIP's now-playing from their own sites.
