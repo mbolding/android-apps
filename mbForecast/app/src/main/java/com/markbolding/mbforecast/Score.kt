@@ -7,37 +7,22 @@ import kotlin.math.sqrt
 
 // The arithmetic behind the screens. A day with no forecast or no reading is left out, never counted as a miss.
 
-/** One forecast next to what happened. [ref] is the evening's own day, for the "same as today" guess. */
-class Pair3(val day: LocalDate, val said: Vals, val was: Vals, val ref: Vals?)
+/** What was said about a day, next to what happened. */
+class Said(val said: Vals, val was: Vals)
 
-/** Every finished day after [since] that was forecast [lead] days ahead. */
-fun pairs(log: Log, lead: Int, since: LocalDate): List<Pair3> = log.actuals.tailMap(since, false).mapNotNull { (day, was) ->
-    val evening = day.minusDays(lead.toLong())
-    val said = log.forecasts[evening]?.days?.get(day) ?: return@mapNotNull null
-    Pair3(day, said, was, log.actuals[evening])
+/** Every day after [since] with a reading that was forecast [lead] days ahead. */
+fun pairs(log: Log, lead: Int, since: LocalDate): List<Said> = log.actuals.tailMap(since, false).mapNotNull { (day, was) ->
+    log.forecasts[day.minusDays(lead.toLong())]?.days?.get(day)?.let { Said(it, was) }
 }
 
-/** How far off a set of temperature forecasts was. [bias] above zero means they said too warm. */
-class Temp(val n: Int, val miss: Double, val bias: Double, val within3: Int, val eightInTen: Int, val guess: Double?)
-
-fun temp(ps: List<Pair3>, pick: (Vals) -> Int?): Temp? {
-    // Both the forecast and the guess are scored on the same days.
-    val rows = ps.mapNotNull { p ->
+/** How close the forecasts came 8 times in 10, in degrees. This is the ± on the next page. */
+fun usualMiss(ps: List<Said>, pick: (Vals) -> Int?): Int? {
+    val off = ps.mapNotNull { p ->
         val f = pick(p.said) ?: return@mapNotNull null
         val a = pick(p.was) ?: return@mapNotNull null
-        val r = p.ref?.let(pick) ?: return@mapNotNull null
-        Triple(f, a, r)
-    }
-    if (rows.isEmpty()) return null
-    val off = rows.map { abs(it.first - it.second) }.sorted()
-    return Temp(
-        n = rows.size,
-        miss = off.average(),
-        bias = rows.map { it.first - it.second }.average(),
-        within3 = Math.round(100.0 * off.count { it <= 3 } / off.size).toInt(),
-        eightInTen = off[ceil(off.size * 0.8).toInt() - 1],
-        guess = rows.map { abs(it.third - it.second) }.average(),
-    )
+        abs(f - a)
+    }.sorted()
+    return if (off.isEmpty()) null else off[ceil(off.size * 0.8).toInt() - 1]
 }
 
 /** Fewer times than this and a chance of rain isn't judged at all. */
@@ -48,7 +33,7 @@ class Chance(val said: Int, val n: Int, val wet: Int) {
     val share get() = wet.toDouble() / n
 
     /** Further from what they said than luck explains, or than rounding a chance to the nearest ten does. */
-    val off get() = n >= ENOUGH && said / 100.0 !in range && kotlin.math.abs(share - said / 100.0) > 0.0501
+    val off get() = n >= ENOUGH && said / 100.0 !in range && abs(share - said / 100.0) > 0.0501
 
     /** The range an honest forecast's true rate could sit in, 9 times in 10 (Wilson interval). */
     val range: ClosedFloatingPointRange<Double>
@@ -60,27 +45,9 @@ class Chance(val said: Int, val n: Int, val wet: Int) {
         }
 }
 
-class Rain(val chances: List<Chance>, val n: Int, val wet: Int, val right: Int, val guessRight: Int, val dryRight: Int)
-
 /** Nights and days together: each is its own twelve-hour forecast. */
-fun rain(ps: List<Pair3>): Rain? {
-    class R(val said: Int, val wet: Boolean, val ref: Boolean)
-    val rows = ps.flatMap { p ->
-        listOf<(Vals) -> Int?>({ it.night }, { it.day }).mapNotNull { pick ->
-            val f = pick(p.said) ?: return@mapNotNull null
-            val a = pick(p.was) ?: return@mapNotNull null
-            val r = p.ref?.let(pick) ?: return@mapNotNull null
-            R(f, a > 0, r > 0)
-        }
-    }
-    if (rows.isEmpty()) return null
-    fun pct(k: Int) = Math.round(100.0 * k / rows.size).toInt()
-    return Rain(
-        chances = rows.groupBy { it.said }.toSortedMap().map { (s, g) -> Chance(s, g.size, g.count { it.wet }) },
-        n = rows.size,
-        wet = rows.count { it.wet },
-        right = pct(rows.count { (it.said >= 50) == it.wet }),
-        guessRight = pct(rows.count { it.ref == it.wet }),
-        dryRight = pct(rows.count { !it.wet }),
-    )
-}
+fun chances(ps: List<Said>): List<Chance> =
+    ps.flatMap { p -> listOf(p.said.night to p.was.night, p.said.day to p.was.day) }
+        .mapNotNull { (f, a) -> if (f == null || a == null) null else f to (a > 0) }
+        .groupBy { it.first }.toSortedMap()
+        .map { (said, g) -> Chance(said, g.size, g.count { it.second }) }

@@ -42,10 +42,14 @@ object Store {
     }
 
     private fun vals(p: List<String>, i: Int) =
-        Vals(p[i].toIntOrNull(), p[i + 1].toIntOrNull(), p[i + 2].toIntOrNull(), p[i + 3].toIntOrNull())
+        Vals(p[i].toIntOrNull(), p[i + 1].toIntOrNull(), p[i + 2].toIntOrNull(), p[i + 3].toIntOrNull(),
+            p.getOrNull(i + 4)?.let { Sky.read(it) }, p.getOrNull(i + 5)?.let { Sky.read(it) })
 
     private fun readForecasts(lines: List<String>, log: Log) {
-        lines.map { it.split(',') }.filter { it.size == 7 }.groupBy { it[0] }.forEach { (d, rows) ->
+        lines.map { it.split(',') }.filter { it.size >= 7 }.groupBy { it[0] }.forEach { (d, rows) ->
+            // Files saved by 0.1 have no sky. The shipped copy of the same forecast does, so it stays.
+            val had = log.forecasts[LocalDate.parse(d)]
+            if (rows[0].size == 7 && had != null && had.issued >= LocalDateTime.parse(rows[0][1])) return@forEach
             log.forecasts[LocalDate.parse(d)] =
                 Evening(LocalDateTime.parse(rows[0][1]), rows.associate { LocalDate.parse(it[2]) to vals(it, 3) })
         }
@@ -54,13 +58,13 @@ object Store {
     private fun readActuals(lines: List<String>, log: Log) {
         for (l in lines) {
             val p = l.split(',')
-            if (p.size != 5) continue
+            if (p.size < 5) continue
             val d = LocalDate.parse(p[0])
             log.actuals[d] = vals(p, 1).over(log.actuals[d])
         }
     }
 
-    private fun s(v: Vals) = listOf(v.low, v.high, v.night, v.day).joinToString(",") { it?.toString() ?: "" }
+    private fun s(v: Vals) = listOf(v.low, v.high, v.night, v.day, v.nightSky, v.daySky).joinToString(",") { it?.toString() ?: "" }
 
     private fun save(ctx: Context, log: Log) {
         write(ctx, "forecasts.csv", log.forecasts.entries.joinToString("") { (d, e) ->
