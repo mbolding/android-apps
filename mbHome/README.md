@@ -32,7 +32,7 @@ Borrowed from Plan 9's acme editor, where any text is a command. Type a command 
 - Into the other mb apps:
   - `cap buy milk` opens mbCapture with the words on the page, below anything already there
   - `soma groove` plays the SomaFM channel that fits best (part of a name, or a genre such as `soma ambient`)
-  - `radio fip` does the same in mbRadio (`radio 3`, `radio swiss`, `radio jazz`)
+  - `radio fip` does the same in mbRadio (`radio 3`, `radio swiss`, `radio jazz`). Both open mbRadio, and `soma` alone opens its SomaFM list
   - `cal fri` shows that day in mbCal. Also `cal tomorrow`, `cal 12`, `cal jan 12`, `cal 1/12` (month first), `cal 2027-01-12`. Without a year or month you get the nearest one, before or after today, and the line shows the full date before you press Go.
 - Arithmetic: `2+2*3`, `sqrt(2)`, `2^10`, `2*pi`. The answer shows as you type; Go copies it.
 

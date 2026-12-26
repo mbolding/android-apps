@@ -14,7 +14,8 @@ import kotlin.math.abs
  * Commands that reach into Mark's other apps: the words after the command go along with it.
  * Each is an ordinary intent aimed at one app by package name, so nothing else on the phone sees it.
  * - cap: ACTION_SEND, which mbCapture already takes from the Share sheet
- * - soma, radio: PLAY with a "query"; the app picks the station, since it has the list
+ * - soma, radio: PLAY to mbRadio with a "query", and for soma its "list"; the app picks the station,
+ *   since it has the lists. soma by itself opens that list, as there's no app of that name to find.
  * - cal: SHOW_DAY with a "day" (2027-01-08)
  * - timer: START_TIMER with "seconds", for mbClock (see [timer])
  */
@@ -36,6 +37,9 @@ object MbApps {
     }
 
     fun parse(word: String, rest: String): Cmd? {
+        if (rest.isEmpty() && word == "soma") {
+            return send("SomaFM in mbRadio", "mbRadio", "com.markbolding.mbradio", Intent(PLAY).putExtra("list", "soma"))
+        }
         if (rest.isEmpty()) return null   // just the name: the app itself is in the list below
         return when (word) {
             "cap" -> send(
@@ -43,8 +47,8 @@ object MbApps {
                 Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, rest)
             )
             "soma" -> send(
-                "play “$rest” in mbSoma", "mbSoma", "com.markbolding.pixelsoma",
-                Intent(PLAY).putExtra("query", rest)
+                "play “$rest” on SomaFM", "mbRadio", "com.markbolding.mbradio",
+                Intent(PLAY).putExtra("list", "soma").putExtra("query", rest)
             )
             "radio" -> send(
                 "play “$rest” in mbRadio", "mbRadio", "com.markbolding.mbradio",
