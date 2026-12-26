@@ -38,6 +38,10 @@ object Cards {
 
     val all: List<Card> get() = list
 
+    /** The cards last deleted or cleared, for undo. Only in memory, and only until something new comes in. */
+    var gone: List<Card> = emptyList()
+        private set
+
     fun load(ctx: Context) {
         if (file != null) return
         val f = File(ctx.applicationContext.filesDir, "cards.json")
@@ -80,6 +84,7 @@ object Cards {
         fun same(c: Card) = c.text == new.text && c.picture == new.picture
         val old = list.firstOrNull { same(it) }
         val card = new.copy(app = new.app ?: old?.app, pinned = old?.pinned ?: false)
+        gone = emptyList()
         var unpinned = 0
         change(ctx, (listOf(card) + list.filter { !same(it) }).filter { c ->
             if (c.pinned) true else ++unpinned <= LIMIT
@@ -94,7 +99,7 @@ object Cards {
     }
 
     fun remove(ctx: Context, id: String) {
-        change(ctx, list.filter { it.id != id })
+        takeOut(ctx) { it.id == id }
     }
 
     fun togglePin(ctx: Context, id: String) {
@@ -110,7 +115,21 @@ object Cards {
     }
 
     fun clearUnpinned(ctx: Context) {
-        change(ctx, list.filter { it.pinned })
+        takeOut(ctx) { !it.pinned }
+    }
+
+    private fun takeOut(ctx: Context, which: (Card) -> Boolean) {
+        val (out, kept) = list.partition(which)
+        if (out.isEmpty()) return
+        gone = out
+        change(ctx, kept)
+    }
+
+    /** Put back what was last deleted or cleared, where it was: the list is in order of date. A picture's file is still there, see [Pictures.letGo]. */
+    fun undo(ctx: Context) {
+        val back = gone
+        gone = emptyList()
+        change(ctx, (list + back).sortedByDescending { it.date })
     }
 
     fun get(ctx: Context, id: String): Card? {

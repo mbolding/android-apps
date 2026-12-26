@@ -299,6 +299,21 @@ fun Drawer(themeMode: Int, onTheme: (Int) -> Unit) {
         }
         Hairline()
 
+        val gone = remember(tick) { Cards.gone }
+        if (gone.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (gone.size == 1) "1 card deleted" else "${gone.size} cards deleted",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    color = pal.muted,
+                )
+                Spacer(Modifier.weight(1f))
+                ActionText("undo", pal.ink) { Cards.undo(ctx) }
+            }
+            Hairline()
+        }
+
         if (cards.isEmpty()) {
             Spacer(Modifier.height(24.dp))
             Text(

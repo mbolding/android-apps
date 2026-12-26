@@ -16,6 +16,7 @@ Like the Mac version, it never watches the clipboard. Things only go in when you
 - **Tap a card** to copy it. Its caption says *copied* for a moment.
 - **Long-press a card** for **pin** / **unpin** (pinned cards stay past the last twenty), **edit**, **share** and **delete**. The long press also shows the card's full text, or its picture large. Pictures can't be edited.
 - **clear** throws away every unpinned card (tap it twice).
+- **undo** appears after a delete or a clear, and puts the cards back where they were. It stays until something new goes in the drawer or the app restarts.
 - The same text or picture sent again moves up to the top and keeps its pin.
 - **◐ / ○ / ●** cycles auto, light and dark.
 

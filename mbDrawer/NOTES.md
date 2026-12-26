@@ -14,7 +14,7 @@ A port of Text Drawer, one of Mark's Mac widgets in [my_web_clocks](https://gith
 
 ## Files
 - `Pictures.kt`: picture files in `filesDir/pictures`, named by a hash of their contents (so the same picture is the same card), each with a `.thumb` for the list and widget. Unused files are deleted a day after their card goes, at launch.
-- `Cards.kt`: Card (id, text, date, app, pinned, picture), the store in `filesDir/cards.json` (20 unpinned plus pinned; the same text again moves to the top and keeps its pin), `copyCard`, `clipboardText`, `appName`, `caption` (relative time) and `stamp` (absolute, for the widget).
+- `Cards.kt`: Card (id, text, date, app, pinned, picture), the store in `filesDir/cards.json` (20 unpinned plus pinned; the same text again moves to the top and keeps its pin), `gone` and `undo` (the last delete or clear, in memory only, put back in date order), `copyCard`, `clipboardText`, `appName`, `caption` (relative time) and `stamp` (absolute, for the widget).
 - `Take.kt`: TakeActivity, PasteTile, CopyReceiver.
 - `Widget.kt`: DrawerWidgetProvider and DrawerWidget: a ListView filled with `RemoteViews.RemoteCollectionItems` (API 31+, no RemoteViewsService). The click template is a mutable broadcast to CopyReceiver and each card fills in its id. The title opens the app; "paste" opens TakeActivity. Up to 12 pictures show, as small bitmaps, since the whole widget goes to the home screen in one parcel. Until 2026-12-25 it never loaded ("Can't load widget"), because its hairline was a plain `View`, which widgets don't allow.
 - `MainActivity.kt`: look, the card list (tap copies; long press opens pin, edit, share, delete), paste, clear (tap twice), theme.
