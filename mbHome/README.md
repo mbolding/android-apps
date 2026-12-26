@@ -34,7 +34,7 @@ Borrowed from Plan 9's acme editor, where any text is a command. Type a command 
 The editor works like acme's: **Put** saves, **Get** goes back to the saved copy, **Del** closes (press it twice to throw away changes). Back and Home save. Saving the file empty brings back the original.
 
 ## Shared text
-mbHome also takes text shared to it: from **Share** in any app, mbNotes included. The first line opens in search, so you see what it would do, and Go does it.
+mbHome also takes text shared to it: from **Share** in any app, mbCapture included. The first line opens in search, so you see what it would do, and Go does it.
 
 ## Making it your home screen
 Run it once, then tap **make default** on its home screen (or Settings > Apps > Default apps > Home app) and choose mbHome. To go back to the Pixel launcher, pick **Pixel Launcher** in the same place. mbHome also has a normal app icon, so you can try it first without switching.

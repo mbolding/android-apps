@@ -12,7 +12,7 @@ Mark Bolding's native Android apps, one folder per app. They run on his **experi
 - `docs/claude-project.md`: how the Claude Code project for this repo is set up.
 
 ## Toolchain
-- **AGP 9.5.3 + Gradle 9.6.0**: mbAir, mbCal, mbClock, mbDrawer, mbForecast, mbGopher, mbHome, mbNotes, and every new app.
+- **AGP 9.5.3 + Gradle 9.6.0**: mbAir, mbCal, mbClock, mbDrawer, mbForecast, mbGopher, mbHome, mbCapture, and every new app.
 - **AGP 9.2.1 + Gradle 9.4.1**: mbPad, mbGauss, mbInfo, mbLog, mbSoma. Mark's rule: upgrade an app only when it's being changed for another reason. The upgrade is two lines: the AGP version in the app's `build.gradle.kts`, and `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties`.
 - AGP 9 has Kotlin built in: no `org.jetbrains.kotlin.android` plugin. Use top-level `kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }`, not `android.kotlinOptions`.
 - Compose compiler plugin `org.jetbrains.kotlin.plugin.compose` 2.2.10, Compose BOM 2024.12.01, core-ktx 1.15.0, lifecycle-runtime-ktx 2.8.7, activity-compose 1.9.3, kotlinx-coroutines-android 1.9.0.
@@ -42,7 +42,7 @@ Every app shares one look. Copy the look block from the top of a recent app's `M
 ## Compose and Kotlin lessons from these apps
 - Read changing state inside a Canvas draw block (or only in the draw phase), or the plot redraws in jumps.
 - Compose subscribes to a state only when it's read. Read it unconditionally (`val t = now`) before using it inside lambdas such as `filter { }`.
-- A class in the same package named like a Compose function (`Box`) shadows the star-imported one. mbNotes renamed its `Box` to `Bounds`.
+- A class in the same package named like a Compose function (`Box`) shadows the star-imported one. mbCapture renamed its `Box` to `Bounds`.
 - Local functions inside a composable must be declared before the code that calls them.
 - `kotlin.math` has no `rint`; use `v % 1.0 == 0.0` for a whole-number check.
 - Assignments as the last statement of a `when` branch inside a lambda with an inferred type can fail to compile. Give the lambda a `(…) -> Unit` type or use if/else.

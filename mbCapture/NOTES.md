@@ -1,11 +1,12 @@
-# mbNotes: developer notes
+# mbCapture: developer notes
 
-A quick capture page for text and pictures, sent on through Android's share. Package `com.markbolding.pixelnotes` (the old name, so it updates in place). AGP 9.5.3 / Gradle 9.6.0. No permissions. Portrait only.
+A quick capture page for text and pictures, sent on through Android's share. Package `com.markbolding.pixelnotes` (from its first name, PixelNotes, so it updates in place and keeps its data). AGP 9.5.3 / Gradle 9.6.0. No permissions. Portrait only.
 
 ## Mark's requests so far
 - It began as a Newton-style handwriting notepad (ML Kit Digital Ink). Writing with a finger didn't work well for him, and his notes now live in Claude and Craft, so on 2026-12-25 it became a quick capture, with pictures. He asked for Craft and Blogger by email to their private addresses the same day.
 - The old notes didn't need keeping. The app no longer reads them; any files from before are still in `filesDir/notes`, untouched.
 - Smaller text on the page (21 sp on 34 sp lines became 17 on 27).
+- Renamed from mbNotes to mbCapture, and the ruled lines on the page taken out (2026-12-25).
 
 ## Files
 - `Capture.kt`: the one current capture. Text and picture names are saved in prefs on every change, pictures are files in `filesDir/capture`. Also the sending: ACTION_SEND, or ACTION_SEND_MULTIPLE for several pictures, with FileProvider URIs. `Target` lists the places with their own button: by package (which also needs a `<queries>` line in the manifest) or by email. `Addresses` holds the private addresses.
@@ -14,7 +15,7 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 
 ## How it behaves, and why
 - The camera app (ACTION_IMAGE_CAPTURE) and Android's photo picker need no permission. Don't declare CAMERA in the manifest: Android would then require it to be granted before the camera app can be used.
-- The camera file's name is saved before the camera opens, so the picture still arrives if Android closes mbNotes meanwhile.
+- The camera file's name is saved before the camera opens, so the picture still arrives if Android closes mbCapture meanwhile.
 - JPEG, PNG, GIF and WebP are copied as they are; anything else (HEIC) becomes a JPEG.
 - Android doesn't say whether a share was finished, so the app asks instead of clearing by itself.
 - Cleared pictures are deleted a day later, at launch, because the app they went to may still be reading them.
@@ -33,7 +34,7 @@ A quick capture page for text and pictures, sent on through Android's share. Pac
 
 ## Tested, and not
 - On the emulator (API 37), with stand-in apps using Claude's and Craft's package names: text, one picture, several pictures, words with pictures, an app that refuses pictures, HEIC, restart, and being closed behind the camera.
-- Email with stand-in mail apps: words, one picture, two pictures. Sharing in (words, a web page, one and two pictures, with mbNotes open and closed) and pasting words and pictures.
+- Email with stand-in mail apps: words, one picture, two pictures. Sharing in (words, a web page, one and two pictures, with mbCapture open and closed) and pasting words and pictures.
 - On the Pixel 10 Pro (2026-12-25), Mark sent to the real Claude app, and by email to Craft and Blogger, and all three worked.
 - Not yet on the Pixel 6 Pro.
 

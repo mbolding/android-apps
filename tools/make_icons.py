@@ -128,8 +128,8 @@ ICONS["mbHome"] = [
     fill(rrect(50, 59, 8, 15, 1.2), RED),
 ]
 
-# mbNotes: a Newton-style notepad, handwriting on ruled lines, the pen's last dot in red.
-ICONS["mbNotes"] = [
+# mbCapture: from when it was a Newton-style notepad, handwriting on ruled lines, the pen's last dot in red.
+ICONS["mbCapture"] = [
     stroke("M32,48 H76", MUTED, 1.3, mono_alpha=0.5),
     stroke("M32,62 H76", MUTED, 1.3, mono_alpha=0.5),
     stroke("M32,76 H76", MUTED, 1.3, mono_alpha=0.5),
