@@ -189,6 +189,14 @@ ICONS["mbForecast"] = [
     fill(circle(74, 61, 3.4), RED),
 ]
 
+# mbYule: a red flame with a paper heart over two crossed logs.
+ICONS["mbYule"] = [
+    fill("M55,27 C58,37 69,43 69,54.5 A15,14.5 0 0 1 39,54.5 C39,48 43,45 45,39 C47,42 48.5,43.5 50,45 C54,40 55,34 55,27 z", RED),
+    fill("M55,46 C56,51 61,53 61,58.5 A7,7 0 0 1 47,58.5 C47,54 53,52 55,46 z", PAPER, mono_alpha=0.0),
+    stroke("M36,78 L72,69", INK, 6.5, "round"),
+    stroke("M36,69 L72,78", INK, 6.5, "round", 0.75),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
