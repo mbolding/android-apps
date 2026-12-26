@@ -13,7 +13,8 @@ Internet radio from a fixed, hand-picked list of stations, in the same paper-and
 - **Controls everywhere:** the media notification, lock screen, Bluetooth headsets and car controls all work. It pauses for calls and when headphones come out, and keeps Wi-Fi awake while streaming.
 - **Stop, not pause:** it's live radio, so ▶ always rejoins the stream live.
 - **From mbHome:** type `radio fip` and it opens here, playing the station that fits best.
-- **Sleep timer:** 15, 30, 60 or 90 minutes, working with the screen off as long as the app hasn't been swiped away.
+- **Dropped connections:** if the stream drops out, it keeps trying for ten minutes or so and carries on live when the connection is back.
+- **Sleep timer:** 15, 30, 60 or 90 minutes, which keeps going with the screen off, and after the app is swiped away.
 - **Station website ↗** opens the station's own site.
 
 The list is fixed in the app, so there's nothing to set up. To change it, edit `STATIONS` in `MainActivity.kt`.
