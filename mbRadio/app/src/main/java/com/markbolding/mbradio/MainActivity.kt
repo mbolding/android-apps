@@ -619,7 +619,7 @@ fun App(
         }
         connecting?.cancel()                               // the last tap wins
         connecting = scope.launch {
-            status = "connecting to ${ch.title}…"
+            status = null
             val url = try {
                 resolveStream(ch)
             } catch (e: CancellationException) {
@@ -788,15 +788,19 @@ fun App(
                     val otherwise = if (station != null) ntsChannel(station.id)?.let { ntsShows[it] }
                     else songs.firstOrNull()?.let { "${it.artist} - ${it.title}" } ?: channel!!.lastPlaying
                     val nowOn = (if (ui.stationId == shownId) ui.streamTitle else null) ?: otherwise
-                    if (!nowOn.isNullOrBlank()) {
-                        Text(nowOn, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
-                    }
+                    // Always a line, even an empty one, so the list below doesn't shift when the station changes.
+                    Text(
+                        if (nowOn.isNullOrBlank()) " " else nowOn,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         val busy = ui.playing || ui.buffering || connecting != null
                         ActionText(if (busy) "■ stop" else "▶ play", pal.accent) { toggle() }
                         Spacer(Modifier.width(16.dp))
                         Hint(
                             when {
+                                connecting != null -> "connecting…"
                                 ui.buffering -> "buffering…"
                                 ui.playing -> "playing live"
                                 else -> ""
