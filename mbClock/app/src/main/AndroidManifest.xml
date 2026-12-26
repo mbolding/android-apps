@@ -25,6 +25,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- mbHome's timer command: start the dial for the number of seconds in the seconds extra -->
+            <intent-filter>
+                <action android:name="com.markbolding.action.START_TIMER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <receiver

@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -126,21 +127,7 @@ fun HomeScreen(
     val h24 = DateFormat.is24HourFormat(ctx)
     val hm = if (h24) fmt("%02d:%02d", zdt.hour, zdt.minute) else fmt("%d:%02d", (zdt.hour + 11) % 12 + 1, zdt.minute)
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(horizontal = 28.dp)
-            .pointerInput(Unit) {
-                // Swipe up anywhere to search all apps.
-                var total = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { total = 0f },
-                    onDragEnd = { if (total < -100.dp.toPx()) onOpenDrawer("") },
-                ) { _, dy -> total += dy }
-            }
-    ) {
-        Spacer(Modifier.weight(0.55f))
+    val clock: @Composable () -> Unit = {
         Row(Modifier.clickable { openClock(ctx) }, verticalAlignment = Alignment.Bottom) {
             Text(hm, style = Num.copy(fontSize = 76.sp, lineHeight = 80.sp), color = pal.ink)
             if (!h24) {
@@ -160,10 +147,9 @@ fun HomeScreen(
         if (status.isNotEmpty()) {
             Text(status, style = Num.copy(fontSize = 15.sp), color = pal.muted)
         }
-        Spacer(Modifier.height(22.dp))
-        Hairline(Modifier.width(48.dp))
-        Spacer(Modifier.height(10.dp))
+    }
 
+    val pins: @Composable () -> Unit = {
         val favs = Apps.favoriteEntries()
         favs.forEach { a ->
             AppRow(
@@ -175,9 +161,9 @@ fun HomeScreen(
         if (favs.isEmpty() && Apps.all.isNotEmpty()) {
             Note("Swipe up or tap search, then long-press an app and choose pin to put it here.")
         }
+    }
 
-        Spacer(Modifier.weight(1f))
-
+    val bottom: @Composable () -> Unit = {
         // The tag line: words that run when tapped, as in acme. Ones that need more open search.
         val tags = Commands.tag()
         if (tags.isNotEmpty()) {
@@ -228,5 +214,66 @@ fun HomeScreen(
             }
             ActionText(label, pal.muted) { onTheme((themeMode + 1) % 3) }
         }
+    }
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = 28.dp)
+            .pointerInput(Unit) {
+                // Swipe up to search all apps, anywhere that isn't a list long enough to scroll.
+                var total = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { total = 0f },
+                    onDragEnd = { if (total < -100.dp.toPx()) onOpenDrawer("") },
+                ) { _, dy -> total += dy }
+            }
+    ) {
+        if (maxWidth > maxHeight) {
+            // Sideways: the clock and search on the left, the pinned apps on the right.
+            Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    FitOrScroll(Modifier.weight(1f)) {
+                        Spacer(Modifier.weight(1f))
+                        clock()
+                        Spacer(Modifier.weight(1f))
+                    }
+                    bottom()
+                }
+                Spacer(Modifier.width(36.dp))
+                FitOrScroll(Modifier.weight(1f).fillMaxHeight()) {
+                    Spacer(Modifier.weight(1f))
+                    pins()
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                FitOrScroll(Modifier.weight(1f)) {
+                    Spacer(Modifier.weight(0.55f))
+                    clock()
+                    Spacer(Modifier.height(22.dp))
+                    Hairline(Modifier.width(48.dp))
+                    Spacer(Modifier.height(10.dp))
+                    pins()
+                    Spacer(Modifier.weight(1f))
+                }
+                bottom()
+            }
+        }
+    }
+}
+
+/**
+ * A column at least as tall as its place, so weighted spacers share out the room that's left.
+ * When there's too much to fit it scrolls, and only then, so it doesn't take the swipe up to search.
+ */
+@Composable
+private fun FitOrScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val scroll = rememberScrollState()
+    val tooLong = scroll.maxValue in 1 until Int.MAX_VALUE
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = tooLong).heightIn(min = maxHeight), content = content)
     }
 }

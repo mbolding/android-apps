@@ -36,7 +36,7 @@ object Help {
     )
 
     private val BUILT_IN = listOf(
-        HelpLine("timer 5", "minutes, also 90s, 1.5h, 4:30", "timer "),
+        HelpLine("timer 5", "mbClock's timer, also 90s, 1.5h, 4:30", "timer "),
         HelpLine("alarm 6:30", "set an alarm, also 7am", "alarm "),
         HelpLine("call NAME", "the dialer, or a number", "call "),
         HelpLine("text NAME hi", "Messages, text ready", "text "),

@@ -6,7 +6,8 @@ A minimal text launcher: a home screen of words instead of icons, with acme-styl
 - The time in large digits (tap it to open mbClock, or the phone's clock app if mbClock isn't installed) and the date (tap it to open the calendar).
 - A status line: battery level and charging, and the next alarm from any clock app.
 - Your pinned apps as a list of names. Tap one to open it; long-press for **unpin**, **move up**, **info** and **uninstall**.
-- **search** at the bottom, or swipe up anywhere, opens all apps. ◐ switches light, dark or automatic.
+- Turned sideways, the clock and search sit on the left and your pinned apps on the right. If there are more pins than fit, they scroll.
+- **search** at the bottom, or swipe up (anywhere but on a list that scrolls), opens all apps. ◐ switches light, dark or automatic.
 - Back does nothing here, and the Home button always brings you back to this screen.
 
 ## All apps
@@ -21,7 +22,8 @@ Borrowed from Plan 9's acme editor, where any text is a command. Type a command 
 
 **Forgotten one?** Type `?` or `help` and every command is listed, your own words too. Tap a line to have it typed for you. Put `?` on the tag line to have the list one tap away. As you type an app's name, one quiet line above the keyboard also mentions a command that fits: `so` shows *soma groove, play a SomaFM channel*. Tap it to have the command typed, or ignore it, Go still opens the app.
 
-- `timer 5`, `timer 90s`, `timer 4:30`, `alarm 6:30`, `alarm 7am` (handed to the phone's clock app)
+- `timer 5`, `timer 90s`, `timer 4:30` (starts mbClock's dial, in place of any timer already on it, or the phone's clock app if mbClock isn't installed)
+- `alarm 6:30`, `alarm 7am` (handed to the phone's clock app)
 - `call 2055551234`, `text NAME see you at 6`, `mail NAME subject` (these open the dialer, Messages or email with everything filled in; you press call or send)
 - `g plan 9` (Google results in the browser), `map coffee`, `example.com`
 - `torch`, `torch on`, `torch off`

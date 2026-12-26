@@ -14,6 +14,7 @@ A desk clock, a dial timer and a stopwatch, one tab each, in the same paper-and-
 - Drag around the dial to set a time; letting go starts it. Tap the dial to pause, carry on, or stop it ringing.
 - Dials of 5, 15, 60 and 120 minutes. Dragging snaps to 5 seconds, 15 seconds or a minute depending on the dial.
 - Presets of 1 to 60 minutes, which pick the smallest dial that holds the time, plus pause, +1 min and reset.
+- Typing `timer 5` in mbHome starts it too, in place of any timer already running.
 - While it runs, a quiet notification counts down with pause, +1 min and cancel buttons, and the tab title shows the time left when another tab is open.
 - When time's up it rings with the phone's alarm sound and vibrates, repeating until stopped (or for 3 minutes), even with the phone locked, asleep or the app closed. **+1 min** on the alert works as a snooze.
 - The timer survives the app being closed. If the phone restarts while a timer runs, the timer comes back paused with the time it had left.

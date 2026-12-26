@@ -1,6 +1,7 @@
 package com.markbolding.pixelhome
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -15,10 +16,24 @@ import kotlin.math.abs
  * - cap: ACTION_SEND, which mbCapture already takes from the Share sheet
  * - soma, radio: PLAY with a "query"; the app picks the station, since it has the list
  * - cal: SHOW_DAY with a "day" (2027-01-08)
+ * - timer: START_TIMER with "seconds", for mbClock (see [timer])
  */
 object MbApps {
     private const val PLAY = "com.markbolding.action.PLAY"
     private const val SHOW_DAY = "com.markbolding.action.SHOW_DAY"
+
+    private const val START_TIMER = "com.markbolding.action.START_TIMER"
+
+    /** Start mbClock's dial timer. False if mbClock isn't on the phone, or is too old to know how. */
+    fun timer(ctx: Context, seconds: Int): Boolean = try {
+        ctx.startActivity(
+            Intent(START_TIMER).setPackage("com.markbolding.pixelclock").putExtra("seconds", seconds)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    }
 
     fun parse(word: String, rest: String): Cmd? {
         if (rest.isEmpty()) return null   // just the name: the app itself is in the list below
