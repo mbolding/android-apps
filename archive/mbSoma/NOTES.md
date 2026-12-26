@@ -1,5 +1,7 @@
 # mbSoma: developer notes
 
+**Archived 2026-12-26** at Mark's request, after mbRadio took in SomaFM: kept here whole, left out of `tools/build.sh` and `tools/make_icons.py` unless named. It still builds with `tools/build.sh archive/mbSoma`. mbHome's `soma` command now goes to mbRadio.
+
 A SomaFM player. Package `com.markbolding.pixelsoma`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer), `Reconnect.kt`, `SleepTimer.kt` and `MainActivity.kt` (data, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
 
 ## SomaFM data

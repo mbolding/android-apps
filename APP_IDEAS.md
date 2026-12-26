@@ -8,15 +8,15 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbPad:** Bluetooth macro keyboard with 12 labeled, editable keys
 - **mbInfo:** live and static spec sheet for the phone
 - **mbLog:** any sensors as live small multiples, CSV recording with markers that keeps going with the screen off (2026-12-03)
-- **mbSoma:** SomaFM player with background playback, live track titles, recent tracks, favorites and a sleep timer (2026-12-03)
+- **mbSoma:** SomaFM player with background playback, live track titles, recent tracks, favorites and a sleep timer (2026-12-03, merged into mbRadio and archived 2026-12-26, now in `archive/mbSoma`)
 - **mbAir:** Wi-Fi with channel charts, Bluetooth LE scanner, NFC reader, cell towers (2026-12-03)
 - **mbClock:** desk clock with a full-screen desk mode, Time Timer style dial timer, stopwatch with laps (2026-12-03), plus a home-screen dial timer widget (2026-12-04)
-- **mbHome:** minimal text launcher with pinned apps and type-to-search (2026-12-04), plus acme-style commands (written 2026-12-04, being tested) and commands that reach into mbCapture, mbSoma, mbRadio and mbCal (2026-12-25, being tested)
+- **mbHome:** minimal text launcher with pinned apps and type-to-search (2026-12-04), plus acme-style commands (written 2026-12-04, being tested) and commands that reach into mbCapture, mbRadio and mbCal (2026-12-25, being tested)
 - **mbCapture:** quick capture, type or dictate a thought, add pictures, and send it to Claude, Craft, Blogger or any app (rewritten 2026-12-25, being tested). It began on 2026-12-04 as mbNotes, a Newton-style notepad with on-device handwriting recognition (ML Kit Digital Ink), the first step of mbML.
 - **mbCal:** read-only calendar viewer with day, week, month and year views in the paper-and-ink style, from the calendars synced to the phone (2026-12-05)
 - **mbDrawer:** port of the Mac's Text Drawer widget (my_web_clocks): text from the Share sheet, a Quick Settings tile or a drop kept as cards, plus a home-screen widget (written 2026-12-05, being tested)
 - **mbGopher:** port of the Mac's Gopher Browser (my_web_clocks): gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history and start pages; everything but telnet (written 2026-12-05, being tested)
-- **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12), and SomaFM's channels too, so it can take over from mbSoma (2026-12-26, being tested)
+- **mbRadio:** internet radio from a fixed list of classical, eclectic, regional, niche and old time radio stations, with favorites, live titles and a sleep timer (written 2026-12-12), and SomaFM's channels too, taking over from mbSoma (2026-12-26)
 - **mbSand:** sand, water and mercury toy (GPU material point method physics), pushed with a finger or poured by tilting, plus ink walls (written 2026-12-12, archived 2026-12-25, now in `archive/mbSand`)
 - **mbCat:** cat spotter with a live camera view, boxes and confidence from an on-device object detector (MediaPipe, EfficientDet-Lite0), a sightings count and snapshots (written 2026-12-12, being tested). The second step of mbML.
 - **mbForecast:** log of the Weather Service's Birmingham forecasts against the airport's readings, with each forecast's usual error, a rain record and the past year built in (written 2026-12-25, being tested)
