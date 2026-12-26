@@ -6,7 +6,8 @@ Mark Bolding's native Android apps, one folder per app. They run on his **experi
 - Each app folder is its own standalone Gradle project (Mark opens the folder in Android Studio). There is no root build.
   - `README.md`: what the app does, for a person using it.
   - `NOTES.md`: developer notes: design, files, choices Mark made, lessons, ideas. Read it before changing the app and keep it current when you do.
-- `README.md` at the root: a table of every app. `APP_IDEAS.md`: what's done and what's next.
+- `archive/`: retired apps, kept whole (code, README, NOTES). `tools/build.sh` and `tools/make_icons.py` leave them out unless named: `tools/build.sh archive/mbSand`, `python3 tools/make_icons.py . /tmp/icon-preview --archived`. To bring one back, `git mv` it to the top level and remove it from `ARCHIVED` in `make_icons.py`.
+- `README.md` at the root: a table of every app, and a short list of archived ones. `APP_IDEAS.md`: what's done and what's next.
 - `tools/make_icons.py`: every app's launcher icon (adaptive, with a monochrome layer). `tools/cloud-setup.sh`: Android SDK for cloud sessions. `tools/build.sh`: build one app or all of them.
 - `docs/claude-project.md`: how the Claude Code project for this repo is set up.
 

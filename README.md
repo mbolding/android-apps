@@ -10,7 +10,6 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbLog](mbLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
 | [mbSoma](mbSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
 | [mbRadio](mbRadio/) | Internet radio from a fixed list: classical, eclectic, regional, niche and old time radio stations, with favorites, live titles, background playback with lock-screen and headset controls, and a sleep timer |
-| [mbSand](mbSand/) | Sand box toy: push sand, water and mercury around with a finger or tilt the phone to pour them, draw ink walls, each material with its own feel |
 | [mbYule](mbYule/) | Yule log: a live simulated fire with crackling sound, full screen, that keeps burning or burns down to embers; poke the logs for sparks |
 | [mbAir](mbAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
 | [mbClock](mbClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
@@ -21,6 +20,12 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbGopher](mbGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
 | [mbCat](mbCat/) | Cat spotter: a live camera view that boxes every cat it sees with how sure it is, counts sightings, and saves snapshots with the boxes drawn in; runs fully on the phone |
 | [mbForecast](mbForecast/) | Forecast against fact: a log of what the Weather Service said for Birmingham and what the airport measured, for highs, lows and rain from one to seven days ahead, with the past year built in |
+
+## Archived
+
+Retired apps, kept in [archive/](archive/) with their code and notes. They still build (`tools/build.sh archive/mbSand`) but aren't part of the everyday set.
+
+- [mbSand](archive/mbSand/): sand box toy, sand, water and mercury pushed with a finger or poured by tilting, simulated on the GPU (archived 2026-12-25)
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 
