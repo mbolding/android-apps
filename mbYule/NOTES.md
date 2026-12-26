@@ -24,7 +24,7 @@ Things that mattered:
 - Strong `SWIRL` also gives saw-tooth edges. `uSwell` (expansion) and `uSolid` are there but unused, 0 and 1.
 
 ## The logs and hearth
-`STILL_FS` ray marches the logs, coals and bricks into two textures (colour and openness; normal, glow and depth). It's slow, so it's drawn in 48 strips over many frames into a spare pair, then faded in, each time the logs have burnt another 2%. `COMPOSE_FS` lights it from the flames, blurred at two sizes and looked up a little way along each surface normal. The depth lets flames pass in front of and behind logs; a mirrored copy of the fire burns behind.
+`STILL_FS` ray marches the logs, coals and bricks into two textures (colour and openness; normal, glow and depth). It's slow, so it's drawn in 48 strips over many frames into a spare pair, then faded in, each time the logs have burnt another 2%. `COMPOSE_FS` lights it from the flames, blurred at two sizes and looked up a little way along each surface normal. The depth lets flames pass in front of and behind logs; a second fire with its own gas (the other two channels of the flame texture, moved by the same air) burns behind. It was first a mirrored copy, and Mark spotted the symmetry.
 
 ## Burning down
 `burnt` runs 0 (fresh) to 1 (embers) over the chosen time, and on to 1.2 while the embers dim. Keep burning holds the look at 0.35. The screen may sleep after 1.1. It isn't saved: a restart is a fresh log.

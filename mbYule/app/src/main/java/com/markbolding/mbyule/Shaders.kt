@@ -220,7 +220,7 @@ void main() {
 
 // ---------------------------------------------------------------------------
 // The fire: a gas simulation on a grid. Velocity is in world units a second.
-// uDye: x temperature, y unburnt gas.
+// uDye: x temperature, y unburnt gas, and z, w the same for a second fire behind the logs.
 // ---------------------------------------------------------------------------
 const val VEL_FS = HEAD + """
 uniform sampler2D uVel, uDye;
@@ -238,14 +238,16 @@ void main() {
   vec2 p = toWorld(vUv);
   vec2 v0 = texture(uVel, vUv).xy;
   vec2 v = texture(uVel, vUv - uDt * v0 / uSize).xy;
-  vec2 T = texture(uDye, vUv).xy;
+  vec4 D = texture(uDye, vUv);
+  vec2 T = max(D.xy, 0.8 * D.zw);
   // Hot gas rises.
   v.y += uBuoy * min(T.x, 1.4) * uDt;
   // The chimney draws: air already on the move keeps flames tall instead of mushrooming,
   // and the pull towards the middle brings them to a point.
   float hood = exp(-pow(p.x / 0.50, 4.0)) * smoothstep(0.0, 0.2, p.y);
   v.y += (uDraft * hood - v.y) * (1.0 - exp(-2.5 * uDt)) * step(v.y, uDraft * hood);
-  v.x -= uPull * p.x * smoothstep(0.15, 0.6, p.y) * uDt * (0.3 + T.x);
+  float mid = 0.22 * (vnoise(vec2(uTime * 0.45, 8.0)) - 0.5);   // wanders, so the two sides differ
+  v.x -= uPull * (p.x - mid) * smoothstep(0.15, 0.6, p.y) * uDt * (0.3 + T.x);
   // Vorticity confinement: put back the small swirls the grid smears out.
   float c = curl(vUv);
   vec2 g = vec2(abs(curl(vUv + vec2(uTexel.x, 0))) - abs(curl(vUv - vec2(uTexel.x, 0))),
@@ -321,27 +323,27 @@ uniform float uDt, uFuel, uCool, uTall;
 in vec2 vUv;
 out vec4 o;
 // Catmull-Rom lookup, clamped to its neighbours: keeps the edges of the flames crisp.
-vec2 sharp(vec2 uv) {
+vec4 sharp(vec2 uv) {
   vec2 s = uv / uTexel, c = floor(s - 0.5) + 0.5, f = s - c;
   vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
   vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
   vec2 w12 = w1 + w2, t0 = (c - 1.0) * uTexel, t3 = (c + 2.0) * uTexel, t12 = (c + w2 / w12) * uTexel;
-  vec2 r = texture(uDye, vec2(t12.x, t0.y)).xy * w12.x * w0.y + texture(uDye, vec2(t0.x, t12.y)).xy * w0.x * w12.y
-         + texture(uDye, t12).xy * w12.x * w12.y + texture(uDye, vec2(t3.x, t12.y)).xy * w3.x * w12.y
-         + texture(uDye, vec2(t12.x, t3.y)).xy * w12.x * w3.y;
+  vec4 r = texture(uDye, vec2(t12.x, t0.y)) * w12.x * w0.y + texture(uDye, vec2(t0.x, t12.y)) * w0.x * w12.y
+         + texture(uDye, t12) * w12.x * w12.y + texture(uDye, vec2(t3.x, t12.y)) * w3.x * w12.y
+         + texture(uDye, vec2(t12.x, t3.y)) * w12.x * w3.y;
   r /= w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
-  vec2 a = texture(uDye, c * uTexel).xy, b = texture(uDye, (c + vec2(1, 0)) * uTexel).xy;
-  vec2 d = texture(uDye, (c + vec2(0, 1)) * uTexel).xy, e = texture(uDye, (c + 1.0) * uTexel).xy;
+  vec4 a = texture(uDye, c * uTexel), b = texture(uDye, (c + vec2(1, 0)) * uTexel);
+  vec4 d = texture(uDye, (c + vec2(0, 1)) * uTexel), e = texture(uDye, (c + 1.0) * uTexel);
   return clamp(r, min(min(a, b), min(d, e)), max(max(a, b), max(d, e)));
 }
 void main() {
   vec2 p = toWorld(vUv);
   vec2 v = texture(uVel, vUv).xy;
   vec2 mid = texture(uVel, vUv - 0.5 * uDt * v / uSize).xy;
-  vec2 q = sharp(vUv - uDt * mid / uSize);
-  float T = q.x, F = q.y;
+  vec4 q = sharp(vUv - uDt * mid / uSize);
+  vec2 T = q.xz, F = q.yw;   // the fire in front, and the one behind the logs
   // Gas burns where it is hot, and hot gas loses heat fast (it glows it away), so tips taper.
-  float burn = F * (1.0 - exp(-uDt * 5.0 * smoothstep(0.05, 0.5, T)));
+  vec2 burn = F * (1.0 - exp(-uDt * 5.0 * smoothstep(0.05, 0.5, T)));
   F -= burn;
   T += 1.25 * burn;
   float up = max(p.y - 0.30, 0.0) / uTall;
@@ -361,15 +363,18 @@ void main() {
   float top = min(1.0, 1.7 * under * (1.0 - over));
   float mid1 = exp(-pow(abs(p.x) / 0.36, 4.0));
   float n = 0.55 * vnoise(vec2(p.x * 9.0 + 3.0, uTime * 0.7 + p.y * 4.0)) + 0.45 * vnoise(vec2(p.x * 24.0, uTime * 2.2 + p.y * 7.0));
+  float nb = 0.55 * vnoise(vec2(p.x * 8.0 + 71.0, uTime * 0.6 + p.y * 4.0 + 30.0)) + 0.45 * vnoise(vec2(p.x * 21.0 + 53.0, uTime * 1.9 + p.y * 7.0));
   float patchy = smoothstep(0.60 - 0.42 * uFuel, 0.92 - 0.38 * uFuel, n);
   float src = mid1 * patchy * max(0.55 * wood * smoothstep(0.55, 0.8, vnoise(vec2(p.x * 13.0 + 40.0, p.y * 6.0 - uTime * 1.1))), top) * smoothstep(0.0, 0.25, uFuel);
+  float back = exp(-pow(abs(p.x - 0.02) / 0.33, 4.0)) * smoothstep(0.60 - 0.42 * uFuel, 0.92 - 0.38 * uFuel, nb) * top * smoothstep(0.0, 0.25, uFuel);
+  vec2 s2 = vec2(src, back);
   // Eased in, since a hard edge here prints a saw tooth on the side of every flame.
-  float k = 1.0 - exp(-uDt * 26.0 * src);
-  F += max(src * (0.45 + 0.95 * uFuel) - F, 0.0) * k;
-  T += max(src * 0.85 - T, 0.0) * k;
+  vec2 k = 1.0 - exp(-uDt * 26.0 * s2);
+  F += max(s2 * (0.45 + 0.95 * uFuel) - F, 0.0) * k;
+  T += max(s2 * 0.85 - T, 0.0) * k;
   vec2 e = min(vUv, 1.0 - vUv) * uSize;
   T *= smoothstep(0.0, 0.04, min(e.x, e.y));
-  o = vec4(clamp(T, 0.0, 2.0), clamp(F, 0.0, 2.0), 0.0, 1.0);
+  o = clamp(vec4(T.x, F.x, T.y, F.y), 0.0, 2.0);
 }
 """
 
@@ -386,7 +391,7 @@ const val LIGHT_FS = HEAD + FLAME + """
 uniform sampler2D uDye;
 in vec2 vUv;
 out vec4 o;
-void main() { o = vec4(flame(texture(uDye, vUv).x), 1.0); }
+void main() { vec4 d = texture(uDye, vUv); o = vec4(flame(d.x) + 0.4 * flame(d.z), 1.0); }
 """
 
 const val BLUR_FS = HEAD + """
@@ -460,9 +465,8 @@ void main() {
   float g = isWood * clamp((m.z + 0.42 * (br - 0.5) + 0.30 * stir - 0.40) * 1.9, 0.0, 1.0) * (uEmber + stir * 0.7);
   col += vec3(2.3, 0.62, 0.10) * g * g + vec3(0.5, 0.05, 0.0) * g;
 
-  // Flames in two sheets: one behind the logs (the same fire, mirrored), one through them.
-  vec2 pb = vec2(-p.x * 1.12 + 0.03, 0.06 + (p.y - 0.06) * 1.10);
-  float Tb = texture(uDye, toUv(pb)).x;
+  // Flames in two sheets, each with its own gas: one behind the logs, one through them.
+  float Tb = texture(uDye, uv).z;
   float Tf = texture(uDye, uv).x;
   float front = smoothstep(0.52, 0.72, m.a);
   col += flame(Tb) * 0.42 * (1.0 - isWood);
