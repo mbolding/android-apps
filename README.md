@@ -8,7 +8,6 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbPad](mbPad/) | Bluetooth macro keyboard: a 3 x 4 grid of labeled keys that send key combos, text, media keys or open apps on a paired computer, with nothing to install on the computer |
 | [mbInfo](mbInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
 | [mbLog](mbLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
-| [mbSoma](mbSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
 | [mbRadio](mbRadio/) | Internet radio: a fixed list of classical, eclectic, regional, niche and old time radio stations, and all of SomaFM, with one list of favorites, live titles, recent SomaFM tracks, background playback with lock-screen and headset controls, and a sleep timer |
 | [mbYule](mbYule/) | Yule log: a live simulated fire with crackling sound, full screen, that keeps burning or burns down to embers; poke the logs for sparks |
 | [mbAir](mbAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
@@ -26,6 +25,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 Retired apps, kept in [archive/](archive/) with their code and notes. They still build (`tools/build.sh archive/mbSand`) but aren't part of the everyday set.
 
 - [mbSand](archive/mbSand/): sand box toy, sand, water and mercury pushed with a finger or poured by tilting, simulated on the GPU (archived 2026-12-25)
+- [mbSoma](archive/mbSoma/): SomaFM player, now part of [mbRadio](mbRadio/) (archived 2026-12-26)
 
 Ideas for the next apps, in build order, are in [APP_IDEAS.md](APP_IDEAS.md).
 

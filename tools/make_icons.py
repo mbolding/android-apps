@@ -25,7 +25,7 @@ def stroke(d, color, width, cap="butt", mono_alpha=1.0):
 ICONS = {}
 
 # Retired apps live in archive/<App>. Their icons stay here but are only written with --archived.
-ARCHIVED = {"mbSand"}
+ARCHIVED = {"mbSand", "mbSoma"}
 
 # mbGauss: horseshoe magnet, red north pole, grey south pole, two field lines.
 ICONS["mbGauss"] = [
