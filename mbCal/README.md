@@ -11,6 +11,8 @@ Pick **day**, **week**, **month** or **year** at the top. Swipe left or right, o
 
 Back returns to wherever you tapped in from. Declined events are struck through and left out of the booked time. An event's card shows its time and length, place, calendar and notes.
 
+From mbHome, `cal fri` or `cal jan 12` opens that day here. Back goes to your usual view.
+
 ## Calendars
 **cals** lists every calendar on the phone by account; tap one to hide or show it in mbCal. The view and hidden calendars are remembered.
 

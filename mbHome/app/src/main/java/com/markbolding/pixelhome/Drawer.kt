@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -71,6 +72,14 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
         keyboard?.hide()
         onLaunched()
     }
+    // Types a command for you, from the ? list or the hint.
+    val type: (String) -> Unit = {
+        field = TextFieldValue(it, TextRange(it.length))
+        expanded = null
+        message = null
+        keyboard?.show()
+    }
+    val helping = Help.asked(query)
     val cmd = if (searching) Commands.parse(query) else null
     val runCmd: (Cmd) -> Unit = { c ->
         val msg = c.run(ctx)
@@ -99,7 +108,7 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
                     val first = list.firstOrNull()
                     if (cmd != null) {
                         runCmd(cmd)
-                    } else if (searching && first != null && Apps.launch(ctx, first)) {
+                    } else if (!helping && searching && first != null && Apps.launch(ctx, first)) {
                         launched()
                     }
                 }),
@@ -108,7 +117,7 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
                     Box {
                         if (query.isEmpty()) {
                             Text(
-                                "search apps or type a command",
+                                "search apps, or ? for commands",
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontStyle = FontStyle.Italic,
                                 color = pal.muted
@@ -140,6 +149,25 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
                     }
                 }
             }
+            if (helping) {
+                // Tapping a line types it, so you can finish it and press Go.
+                Help.sections().forEach { (title, lines) ->
+                    item(key = "help:$title") {
+                        Column {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = pal.muted,
+                                modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
+                            )
+                        }
+                    }
+                    items(lines) { l ->
+                        HelpRow(l, type)
+                    }
+                }
+            }
             if (searching) {
                 items(list, key = { it.key }) { a ->
                     Column {
@@ -147,11 +175,11 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
                             a, big = false, expanded = expanded == a.key,
                             onExpand = { expanded = if (it) a.key else null },
                             onLaunched = launched,
-                            highlight = cmd == null && a == list.first(),
+                            highlight = cmd == null && !helping && a == list.first(),
                         )
                     }
                 }
-                if (list.isEmpty() && cmd == null) {
+                if (list.isEmpty() && cmd == null && !helping) {
                     item(key = "none") { Column { Note("No app or command matches “$query”.") } }
                 }
             } else {
@@ -207,6 +235,20 @@ fun DrawerScreen(initial: String, onClose: () -> Unit, onLaunched: () -> Unit) {
                         }
                     }
                 }
+            }
+        }
+        // One quiet line above the keyboard, clear of the apps. It never changes what Go does.
+        if (cmd == null && !helping) {
+            Help.hint(query)?.let { h ->
+                Text(
+                    "${h.example}, ${h.does}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontStyle = FontStyle.Italic,
+                    color = pal.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clickable { type(h.fill) }.padding(vertical = 10.dp)
+                )
             }
         }
     }

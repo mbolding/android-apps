@@ -37,6 +37,8 @@ All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to
 - Player errors are turned into plain words: a bad HTTP status means the station is probably off air (Tsubaki between shows), a connection failure means check the network.
 - Everything else (audio focus, noisy pause, WAKE_MODE_NETWORK, controller kept for the activity's life so the sleep timer works with the screen off) is as in mbSoma.
 
+- **From mbHome:** the activity takes `com.markbolding.action.PLAY` with a `query` extra. `findStation` ranks names first, then place and group. It waits up to 20 s for the player, then gives up, so music never starts late by surprise. Any app can send it, but it can only pick a station from the list.
+
 ## Ideas
 - Show NTS's next show, or Radio Swiss Classic's and FIP's now-playing from their own sites.
 - Station logos as lock-screen artwork.

@@ -19,12 +19,19 @@ A minimal text launcher: a home screen of words instead of icons, with acme-styl
 ## Commands, acme style
 Borrowed from Plan 9's acme editor, where any text is a command. Type a command in search: the top result (red, underlined) says what it will do, and Go does it. Apps that also match are listed under it.
 
+**Forgotten one?** Type `?` or `help` and every command is listed, your own words too. Tap a line to have it typed for you. Put `?` on the tag line to have the list one tap away. As you type an app's name, one quiet line above the keyboard also mentions a command that fits: `so` shows *soma groove, play a SomaFM channel*. Tap it to have the command typed, or ignore it, Go still opens the app.
+
 - `timer 5`, `timer 90s`, `timer 4:30`, `alarm 6:30`, `alarm 7am` (handed to the phone's clock app)
 - `call 2055551234`, `text NAME see you at 6`, `mail NAME subject` (these open the dialer, Messages or email with everything filled in; you press call or send)
 - `g plan 9` (Google results in the browser), `map coffee`, `example.com`
 - `torch`, `torch on`, `torch off`
 - `settings`, `settings wifi` (or bluetooth, battery, display, sound, apps, location, nfc, internet, date, home, developer)
 - `copy text`, `share text`
+- Into the other mb apps:
+  - `cap buy milk` opens mbCapture with the words on the page, below anything already there
+  - `soma groove` plays the SomaFM channel that fits best (part of a name, or a genre such as `soma ambient`)
+  - `radio fip` does the same in mbRadio (`radio 3`, `radio swiss`, `radio jazz`)
+  - `cal fri` shows that day in mbCal. Also `cal tomorrow`, `cal 12`, `cal jan 12`, `cal 1/12` (month first), `cal 2027-01-12`. Without a year or month you get the nearest one, before or after today, and the line shows the full date before you press Go.
 - Arithmetic: `2+2*3`, `sqrt(2)`, `2^10`, `2*pi`. The answer shows as you type; Go copies it.
 
 **Your own words** live in a plain-text commands file: tap **edit** on the home screen. Each line is `word = what it does`. A URI (`https:`, `tel:`, `smsto:`, `mailto:`, `geo:`) opens; anything else runs as a command, and `$*` is whatever you type after the word. For example `w = https://en.wikipedia.org/wiki/Special:Search?search=$*` makes `w plan 9` search Wikipedia, and `mom = tel:+1…` makes `call mom` and `text mom hi` work. Your words override the built-in ones.

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,11 +68,14 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
 
 // ===========================================================================
 // Stations: a fixed list, checked by hand. To change it, edit STATIONS.
@@ -172,6 +176,32 @@ val STATIONS = listOf(
     rokit("rokjazz", "Jazz Central", "streaming06.liveboxstream.uk:8027"),
 )
 
+/** Sent by mbHome's "radio fip" command, with the station in the "query" extra. */
+const val ACTION_PLAY = "com.markbolding.action.PLAY"
+
+private fun squash(s: String) = s.lowercase(Locale.US).filter { it.isLetterOrDigit() }
+
+/** Whether [q] starts a word in [name]. Case, spaces and punctuation don't count: "defcon" finds "DEF CON". */
+private fun startsAWord(name: String, q: String): Boolean {
+    val words = name.split(' ', ',', '.', '-')
+    return words.indices.any { squash(words.drop(it).joinToString("")).startsWith(q) }
+}
+
+/** The station someone means by [query]: by name first, then by place or group; favorites win ties, then list order. */
+fun findStation(query: String, favorites: Set<String>): Station? {
+    val q = squash(query)
+    if (q.isEmpty()) return null
+    fun rank(s: Station) = when {
+        s.id == q || squash(s.name) == q -> 0
+        squash(s.name).startsWith(q) || s.id.startsWith(q) -> 1
+        startsAWord(s.name, q) -> 2
+        q in squash(s.name) -> 3
+        startsAWord(s.place, q) || startsAWord(s.group, q) -> 4
+        else -> 9
+    }
+    return STATIONS.filter { rank(it) < 9 }.minWithOrNull(compareBy({ rank(it) }, { it.id !in favorites }))
+}
+
 suspend fun httpGet(url: String): String = withContext(Dispatchers.IO) {
     val c = URL(url).openConnection() as HttpURLConnection
     c.connectTimeout = 10_000
@@ -270,11 +300,27 @@ class MainActivity : ComponentActivity() {
     private var future: ListenableFuture<MediaController>? = null
     private var controller by mutableStateOf<MediaController?>(null)
 
+    /** A station asked for by name from another app, such as mbHome's "radio fip" command. */
+    private var asked by mutableStateOf<String?>(null)
+
+    private fun takeAsked(i: Intent) {
+        if (i.action == ACTION_PLAY) asked = i.getStringExtra("query")?.trim()?.take(100)?.ifEmpty { null }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeAsked(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("mbradio", MODE_PRIVATE)
         connect()
+        // Not when Android rebuilds the screen or reopens it from recents: that one already played.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            takeAsked(intent)
+        }
 
         setContent {
             var themeMode by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
@@ -298,7 +344,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalPal provides pal) {
                 MaterialTheme(colorScheme = scheme, typography = typo) {
                     Surface(Modifier.fillMaxSize(), color = pal.paper, contentColor = pal.ink) {
-                        App(controller, prefs, themeMode) { m ->
+                        App(controller, prefs, themeMode, asked, onAsked = { asked = null }) { m ->
                             themeMode = m
                             prefs.edit().putInt("theme", m).apply()
                         }
@@ -388,7 +434,14 @@ sealed interface Row_ {
 // ===========================================================================
 
 @Composable
-fun App(controller: MediaController?, prefs: SharedPreferences, themeMode: Int, onTheme: (Int) -> Unit) {
+fun App(
+    controller: MediaController?,
+    prefs: SharedPreferences,
+    themeMode: Int,
+    asked: String?,
+    onAsked: () -> Unit,
+    onTheme: (Int) -> Unit,
+) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
     val ui = remember { PlayerUi() }
@@ -483,6 +536,24 @@ fun App(controller: MediaController?, prefs: SharedPreferences, themeMode: Int, 
         c.play()
         prefs.edit().putString("last", st.id).apply()
         status = null
+    }
+
+    // A station asked for by name: wait for the player, then play it.
+    // Not for long, so music doesn't start by surprise minutes later.
+    val playNow by rememberUpdatedState { st: Station -> play(st) }
+    LaunchedEffect(asked) {
+        val q = asked ?: return@LaunchedEffect
+        val ready = withTimeoutOrNull(20_000) {
+            snapshotFlow { currentController != null }.first { it }
+        } != null
+        val st = findStation(q, favorites)
+        when {
+            !ready -> status = "couldn't start “$q”, try again"
+            st == null -> status = "no station like “$q”, pick one below"
+            st.id == ui.stationId && (ui.playing || ui.buffering) -> status = null   // already on
+            else -> playNow(st)
+        }
+        onAsked()
     }
 
     fun toggle() {

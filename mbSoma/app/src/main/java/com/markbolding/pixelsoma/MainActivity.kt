@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -75,6 +77,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import kotlinx.coroutines.withTimeoutOrNull
 
 // ===========================================================================
 // SomaFM data
@@ -150,6 +153,33 @@ fun pickPlaylist(ch: Channel): Playlist? =
     ch.playlists.firstOrNull { it.format == "aac" && it.quality == "highest" }
         ?: ch.playlists.firstOrNull { it.format == "mp3" && it.quality == "highest" }
         ?: ch.playlists.firstOrNull()
+
+/** Sent by mbHome's "soma groove" command, with the station in the "query" extra. */
+const val ACTION_PLAY = "com.markbolding.action.PLAY"
+
+private fun squash(s: String) = s.lowercase(Locale.US).filter { it.isLetterOrDigit() }
+
+/** Whether [q] starts a word in [name]. Case, spaces and punctuation don't count: "defcon" finds "DEF CON". */
+private fun startsAWord(name: String, q: String): Boolean {
+    val words = name.split(' ', ',', '.', '-')
+    return words.indices.any { squash(words.drop(it).joinToString("")).startsWith(q) }
+}
+
+/** The channel someone means by [query]: by name first, then by genre; favorites, then the busiest, win ties. */
+fun findChannel(query: String, channels: List<Channel>, favorites: Set<String>): Channel? {
+    val q = squash(query)
+    if (q.isEmpty()) return null
+    fun rank(c: Channel) = when {
+        c.id == q || squash(c.title) == q -> 0
+        squash(c.title).startsWith(q) || c.id.startsWith(q) -> 1
+        startsAWord(c.title, q) -> 2
+        q in squash(c.title) -> 3
+        startsAWord(c.genre, q) -> 4
+        else -> 9
+    }
+    return channels.filter { rank(it) < 9 }
+        .minWithOrNull(compareBy({ rank(it) }, { it.id !in favorites }, { -it.listeners }))
+}
 
 /** Channels list .pls playlists; the player needs the stream URL inside. */
 suspend fun resolveStream(ch: Channel): String {
@@ -233,11 +263,27 @@ class MainActivity : ComponentActivity() {
     private var future: ListenableFuture<MediaController>? = null
     private var controller by mutableStateOf<MediaController?>(null)
 
+    /** A station asked for by name from another app, such as mbHome's "soma groove" command. */
+    private var asked by mutableStateOf<String?>(null)
+
+    private fun takeAsked(i: Intent) {
+        if (i.action == ACTION_PLAY) asked = i.getStringExtra("query")?.trim()?.take(100)?.ifEmpty { null }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeAsked(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("pixelsoma", MODE_PRIVATE)
         connect()
+        // Not when Android rebuilds the screen or reopens it from recents: that one already played.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            takeAsked(intent)
+        }
 
         setContent {
             var themeMode by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
@@ -261,7 +307,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalPal provides pal) {
                 MaterialTheme(colorScheme = scheme, typography = typo) {
                     Surface(Modifier.fillMaxSize(), color = pal.paper, contentColor = pal.ink) {
-                        App(controller, prefs, themeMode) { m ->
+                        App(controller, prefs, themeMode, asked, onAsked = { asked = null }) { m ->
                             themeMode = m
                             prefs.edit().putInt("theme", m).apply()
                         }
@@ -340,7 +386,14 @@ val SLEEP_MINUTES = listOf(0, 15, 30, 60, 90)
 // ===========================================================================
 
 @Composable
-fun App(controller: MediaController?, prefs: SharedPreferences, themeMode: Int, onTheme: (Int) -> Unit) {
+fun App(
+    controller: MediaController?,
+    prefs: SharedPreferences,
+    themeMode: Int,
+    asked: String?,
+    onAsked: () -> Unit,
+    onTheme: (Int) -> Unit,
+) {
     val pal = LocalPal.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -449,6 +502,24 @@ fun App(controller: MediaController?, prefs: SharedPreferences, themeMode: Int, 
             prefs.edit().putString("last", ch.id).apply()
             status = null
         }
+    }
+
+    // A channel asked for by name: wait for the player and the channel list, then play it.
+    // Not for long, so music doesn't start by surprise minutes later.
+    val playNow by rememberUpdatedState { ch: Channel -> play(ch) }
+    LaunchedEffect(asked) {
+        val q = asked ?: return@LaunchedEffect
+        val ready = withTimeoutOrNull(20_000) {
+            snapshotFlow { currentController != null && channels.isNotEmpty() }.first { it }
+        } != null
+        val ch = findChannel(q, channels, favorites)
+        when {
+            !ready -> status = "couldn't start “$q”, try again"
+            ch == null -> status = "no channel like “$q”, pick one below"
+            ch.id == ui.channelId && (ui.playing || ui.buffering) -> status = null   // already on
+            else -> playNow(ch)
+        }
+        onAsked()
     }
 
     fun toggle() {

@@ -13,7 +13,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbYule](mbYule/) | Yule log: a live simulated fire with crackling sound, full screen, that keeps burning or burns down to embers; poke the logs for sparks |
 | [mbAir](mbAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
 | [mbClock](mbClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |
-| [mbHome](mbHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands with a tag line and an editable commands file |
+| [mbHome](mbHome/) | Minimal text launcher: clock, date, battery and next alarm, pinned apps as words, type-to-search all apps, and Plan 9 acme-style commands, some of which reach into the other apps (`cap buy milk`, `soma groove`, `cal fri`), with a tag line and an editable commands file |
 | [mbCapture](mbCapture/) | Quick capture: type or dictate a thought, add pictures, and send it to Claude, Craft, Blogger or any app |
 | [mbCal](mbCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
 | [mbDrawer](mbDrawer/) | Port of the Mac's Text Drawer: keep pieces of text and pictures from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |

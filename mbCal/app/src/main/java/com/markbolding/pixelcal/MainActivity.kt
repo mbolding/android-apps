@@ -52,6 +52,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -140,6 +141,25 @@ fun TokenPicker(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 
 class MainActivity : ComponentActivity() {
     private val changes = mutableIntStateOf(0)
+
+    /** A day asked for from another app, such as mbHome's "cal fri" command. */
+    private var asked by mutableStateOf<LocalDate?>(null)
+
+    private fun takeAsked(i: Intent) {
+        if (i.action != ACTION_SHOW_DAY) return
+        val d = try {
+            LocalDate.parse(i.getStringExtra("day").orEmpty())
+        } catch (e: DateTimeException) {
+            return
+        }
+        if (d.year in 1970..2199) asked = d
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        takeAsked(intent)
+    }
+
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
             changes.intValue++
@@ -150,6 +170,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = prefs(this)
+        // Not when Android rebuilds the screen or reopens it from recents.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            takeAsked(intent)
+        }
 
         setContent {
             var themeMode by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
@@ -173,7 +197,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalPal provides pal) {
                 MaterialTheme(colorScheme = scheme, typography = typo) {
                     Surface(Modifier.fillMaxSize(), color = pal.paper, contentColor = pal.ink) {
-                        App(themeMode, dark, changes.intValue) { m ->
+                        App(themeMode, dark, changes.intValue, asked, onAsked = { asked = null }) { m ->
                             themeMode = m
                             prefs.edit().putInt("theme", m).apply()
                         }
@@ -220,13 +244,16 @@ fun openInCalendar(ctx: Context, e: Ev) {
 // The app
 // ===========================================================================
 
+/** Sent by mbHome's "cal fri" command, with the date in the "day" extra. */
+const val ACTION_SHOW_DAY = "com.markbolding.action.SHOW_DAY"
+
 const val DAY = 0
 const val WEEK = 1
 const val MONTH = 2
 const val YEAR = 3
 
 @Composable
-fun App(themeMode: Int, dark: Boolean, changes: Int, onTheme: (Int) -> Unit) {
+fun App(themeMode: Int, dark: Boolean, changes: Int, asked: LocalDate?, onAsked: () -> Unit, onTheme: (Int) -> Unit) {
     val ctx = LocalContext.current
     val pal = LocalPal.current
     val prefs = remember { prefs(ctx) }
@@ -320,6 +347,17 @@ fun App(themeMode: Int, dark: Boolean, changes: Int, onTheme: (Int) -> Unit) {
     fun pick(v: Int) {
         trail = emptyList()
         setView(v)
+    }
+
+    // A day asked for from another app. Back goes to the usual view, which stays the saved one.
+    LaunchedEffect(asked) {
+        val d = asked ?: return@LaunchedEffect
+        picking = false
+        selected = null
+        if (view != DAY) trail = listOf(view)
+        anchor = d
+        view = DAY
+        onAsked()
     }
 
     BackHandler(enabled = selected != null || picking || trail.isNotEmpty() || view == DAY) {

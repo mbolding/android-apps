@@ -12,6 +12,7 @@ Internet radio from a fixed, hand-picked list of stations, in the same paper-and
 - **Now playing:** the station, where it's from, and the live track or show title when the station sends one. NTS sends no titles in the stream, so the app asks NTS's live schedule which show is on.
 - **Controls everywhere:** the media notification, lock screen, Bluetooth headsets and car controls all work. It pauses for calls and when headphones come out, and keeps Wi-Fi awake while streaming.
 - **Stop, not pause:** it's live radio, so ▶ always rejoins the stream live.
+- **From mbHome:** type `radio fip` and it opens here, playing the station that fits best.
 - **Sleep timer:** 15, 30, 60 or 90 minutes, working with the screen off as long as the app hasn't been swiped away.
 - **Station website ↗** opens the station's own site.
 
