@@ -181,6 +181,14 @@ ICONS["mbSand"] = [
     fill(circle(52, 40, 2.2), RED),
 ]
 
+# mbForecast: a dashed line of what was said and an inked line of what happened, parting at a red dot.
+ICONS["mbForecast"] = [
+    stroke("M32,66 L41,57 M45,53 L50,48 M54,45.5 L61,41.5 M65,39 L74,33", MUTED, 2.8, "round", 0.55),
+    stroke("M32,70 L42,58 L51,51 L59,56 L74,61", INK, 3.6, "round"),
+    stroke("M74,40 V53", RED, 1.8, "round", 0.8),
+    fill(circle(74, 61, 3.4), RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
