@@ -9,7 +9,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbInfo](mbInfo/) | Spec sheet for the phone: live battery, thermal, memory, CPU and network readings with sparklines, plus hardware, display, cameras, radios and software details, copyable as a text report |
 | [mbLog](mbLog/) | Any of the phone's sensors as live small multiples, recorded to CSV with markers, including with the screen off |
 | [mbSoma](mbSoma/) | SomaFM player: channel list with live listener counts, background playback with lock-screen and headset controls, live track titles, recent tracks, favorites and a sleep timer |
-| [mbRadio](mbRadio/) | Internet radio from a fixed list: classical, eclectic, regional, niche and old time radio stations, with favorites, live titles, background playback with lock-screen and headset controls, and a sleep timer |
+| [mbRadio](mbRadio/) | Internet radio: a fixed list of classical, eclectic, regional, niche and old time radio stations, and all of SomaFM, with one list of favorites, live titles, recent SomaFM tracks, background playback with lock-screen and headset controls, and a sleep timer |
 | [mbYule](mbYule/) | Yule log: a live simulated fire with crackling sound, full screen, that keeps burning or burns down to embers; poke the logs for sparks |
 | [mbAir](mbAir/) | Wireless explorer: Wi-Fi networks with per-band channel charts, a live Bluetooth LE scan that names makers and Apple device types, an NFC tag reader, and cell towers with signal history |
 | [mbClock](mbClock/) | Desk clock (digits or dial, full-screen desk mode), a Time Timer style dial timer you drag to set that rings even when locked, and a stopwatch with laps and a lap chart, plus a dial timer home-screen widget |

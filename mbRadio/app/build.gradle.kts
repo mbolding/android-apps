@@ -13,8 +13,8 @@ android {
         applicationId = "com.markbolding.mbradio"
         minSdk = 31          // Android 12, what the Pixel 6 shipped with
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
 
     buildTypes {
