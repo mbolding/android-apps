@@ -8,7 +8,8 @@ A SomaFM player in the same paper-and-ink style as the other apps. SomaFM is lis
 - **Controls everywhere:** the standard media notification, lock screen (with channel artwork), Bluetooth headsets and car controls all work through the media session. It pauses for calls and when headphones are unplugged, and keeps Wi-Fi awake while streaming.
 - **Stop, not pause:** it's live radio, so ▶ always rejoins the stream live instead of resuming from a stale buffer.
 - **From mbHome:** type `soma groove` and it opens here, playing the channel that fits best.
-- **Sleep timer:** 15, 30, 60 or 90 minutes. It works with the screen off as long as the app hasn't been swiped away.
+- **Dropped connections:** if the stream drops out, it keeps trying for ten minutes or so and carries on live when the connection is back.
+- **Sleep timer:** 15, 30, 60 or 90 minutes. It keeps going with the screen off, and after the app is swiped away.
 - The last channel is remembered (shown, not auto-played) and the channel list is cached for a quick start.
 
 Permissions: INTERNET, FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK, WAKE_LOCK. Dependencies: Media3 `media3-exoplayer` and `media3-session` 1.5.1.

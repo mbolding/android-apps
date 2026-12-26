@@ -1,6 +1,6 @@
 # mbRadio: developer notes
 
-An internet radio player with a fixed station list. Package `com.markbolding.mbradio`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer, a copy of mbSoma's) and `MainActivity.kt` (station list, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
+An internet radio player with a fixed station list. Package `com.markbolding.mbradio`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer, a copy of mbSoma's), `Reconnect.kt`, `SleepTimer.kt` and `MainActivity.kt` (station list, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-exoplayer-hls`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
 
 ## Choices Mark made (2026-12-12)
 - The list is fixed in the app. No editing on the phone, no sync with a web page, no Radio Browser search.
@@ -35,7 +35,9 @@ All URLs were checked from the Mac on 2026-12-12. To add one, add a `Station` to
 ## Behaviour
 - Rows: ★ Favorites first (when there are any), then each group in `GROUPS` order, without repeating favorites. Favorites are saved in prefs (`mbradio`, `favorites`), with `last` (the last station, shown but not auto-played) and `theme`.
 - Player errors are turned into plain words: a bad HTTP status means the station is probably off air (Tsubaki between shows), a connection failure means check the network.
-- Everything else (audio focus, noisy pause, WAKE_MODE_NETWORK, controller kept for the activity's life so the sleep timer works with the screen off) is as in mbSoma.
+- **Reconnecting** (`Reconnect.kt`): Media3's load error policy, plus a player listener. Once a stream has played, a lost connection is retried up to 120 times, at most 5 s apart, inside the player, so it stays buffering. That matters: an error would make the player idle, which drops the foreground service and the wake lock. A server that answers with an error gets 12 tries. A stream that ends, or falls behind a live window, is started over, at most 5 times a minute.
+- **Sleep timer** (`SleepTimer.kt`): owned by the playback service, so it survives swiping the app away. It ends with the service.
+- Everything else (audio focus, noisy pause, WAKE_MODE_NETWORK) is as in mbSoma, and `Reconnect.kt` and `SleepTimer.kt` are the same in both apps.
 
 - **From mbHome:** the activity takes `com.markbolding.action.PLAY` with a `query` extra. `findStation` ranks names first, then place and group. It waits up to 20 s for the player, then gives up, so music never starts late by surprise. Any app can send it, but it can only pick a station from the list.
 

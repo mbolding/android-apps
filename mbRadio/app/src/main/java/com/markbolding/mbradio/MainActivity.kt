@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
-import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -38,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -354,8 +352,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // The controller stays connected for the activity's whole life, not just while
-    // visible, so the sleep timer can still stop playback with the screen off.
+    // The controller stays connected for the activity's whole life, not just while visible.
     private fun connect() {
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val f = MediaController.Builder(this, token).buildAsync()
@@ -449,9 +446,6 @@ fun App(
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())!!.toSet()) }
     var status by remember { mutableStateOf<String?>(null) }
     var ntsShows by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var sleepEnd by remember { mutableStateOf<Long?>(null) }
-    var sleepIdx by remember { mutableIntStateOf(0) }
-    var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     // Follow the player.
     DisposableEffect(controller) {
@@ -496,22 +490,7 @@ fun App(
         }
     }
 
-    // Sleep timer. Runs while the activity exists, including with the screen off.
     val currentController by rememberUpdatedState(controller)
-    LaunchedEffect(sleepEnd) {
-        val end = sleepEnd ?: return@LaunchedEffect
-        while (true) {
-            nowMs = SystemClock.elapsedRealtime()
-            val left = end - nowMs
-            if (left <= 0) {
-                currentController?.stop()
-                sleepIdx = 0
-                sleepEnd = null
-                break
-            }
-            delay(minOf(left, 15_000L))
-        }
-    }
 
     fun play(st: Station) {
         val c = controller
@@ -640,12 +619,12 @@ fun App(
                             }
                         )
                     }
-                    TokenPicker("sleep", SLEEP_MINUTES.map { if (it == 0) "off" else "$it" }, sleepIdx, "min") { i ->
-                        sleepIdx = i
-                        sleepEnd = if (SLEEP_MINUTES[i] == 0) null else SystemClock.elapsedRealtime() + SLEEP_MINUTES[i] * 60_000L
-                    }
-                    sleepEnd?.let { end ->
-                        val left = ((end - nowMs) / 60_000L).coerceAtLeast(0L) + 1
+                    TokenPicker(
+                        "sleep", SLEEP_MINUTES.map { if (it == 0) "off" else "$it" },
+                        SLEEP_MINUTES.indexOf(SleepTimer.minutes), "min",
+                    ) { SleepTimer.set(SLEEP_MINUTES[it]) }
+                    if (SleepTimer.minutes > 0) {
+                        val left = (SleepTimer.left - 1).coerceAtLeast(0L) / 60_000L + 1
                         Hint("stops in about $left min")
                     }
                     ActionText("station website ↗", pal.muted) {
