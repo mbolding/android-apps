@@ -1,6 +1,6 @@
 # mbSoma: developer notes
 
-A SomaFM player. Package `com.markbolding.pixelsoma`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer) and `MainActivity.kt` (data, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-session`). AGP 9.2.1 / Gradle 9.4.1.
+A SomaFM player. Package `com.markbolding.pixelsoma`. Files: `PlaybackService.kt` (Media3 MediaSessionService owning the ExoPlayer) and `MainActivity.kt` (data, controller, UI). Media3 1.5.1 (`media3-exoplayer`, `media3-session`). AGP 9.5.3 / Gradle 9.6.0.
 
 ## SomaFM data
 - Channels: `https://api.somafm.com/channels.json` → `{channels:[{id, title, description, dj, genre ("a|b"), image, largeimage, xlimage, listeners (string), lastPlaying, playlists:[{url (.pls), format (mp3/aac/aacp), quality (highest/high/low)}]}]}`.
@@ -11,4 +11,5 @@ A SomaFM player. Package `com.markbolding.pixelsoma`. Files: `PlaybackService.kt
 - Channel list cached in prefs, refreshed every 2 minutes, favourites (★) first, then alphabetical. Each row has a listener-count bar scaled to the busiest channel and the last track.
 - Now playing: title, genre, DJ, live track, ▶ play / ■ stop (stop, so play always rejoins live), sleep timer (off/15/30/60/90 min), last 8 tracks, and a link to somafm.com/support (SomaFM is listener-supported).
 - The service holds audio focus, pauses when headphones come out, uses WAKE_MODE_NETWORK, and gets the notification, lock-screen artwork and headset controls from Media3.
+- **From mbHome:** the activity takes `com.markbolding.action.PLAY` with a `query` extra. `findChannel` ranks names first, then genre. It waits up to 20 s for the player and channel list, then gives up, so music never starts late by surprise. Any app can send it, but it can only pick a channel from the list.
 - The MediaController connects in onCreate and is released in onDestroy, so the sleep timer works with the screen off (not after the app is swiped away).

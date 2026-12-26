@@ -7,6 +7,7 @@ A SomaFM player in the same paper-and-ink style as the other apps. SomaFM is lis
 - **Now playing:** the live track title from the stream's own metadata, the channel's genre and DJ, and the last eight tracks with how long ago they played, from SomaFM's per-channel song list (refreshed every 30 seconds).
 - **Controls everywhere:** the standard media notification, lock screen (with channel artwork), Bluetooth headsets and car controls all work through the media session. It pauses for calls and when headphones are unplugged, and keeps Wi-Fi awake while streaming.
 - **Stop, not pause:** it's live radio, so ▶ always rejoins the stream live instead of resuming from a stale buffer.
+- **From mbHome:** type `soma groove` and it opens here, playing the channel that fits best.
 - **Sleep timer:** 15, 30, 60 or 90 minutes. It works with the screen off as long as the app hasn't been swiped away.
 - The last channel is remembered (shown, not auto-played) and the channel list is cached for a quick start.
 

@@ -126,6 +126,7 @@ object Commands {
             "copy" -> if (rest.isNotEmpty()) return Cmd("copy “$rest”") { copy(it, rest); null }
             "share" -> if (rest.isNotEmpty()) return share(rest)
         }
+        MbApps.parse(word, rest)?.let { return it }
         calc(s)?.let { v -> return Cmd("= $v", keepOpen = true) { copy(it, v); "copied" } }
         url(s)?.let { u -> return view("open ${u.removePrefix("https://")}", u) }
         return null
@@ -542,6 +543,9 @@ object Commands {
 #   settings  (or settings wifi, bluetooth, battery, display, sound, apps,
 #             location, nfc, internet, date, home, developer)
 #   copy some text      share some text
+#   cap buy milk                                      mbCapture, words added
+#   soma groove         radio fip                     plays that station
+#   cal fri   cal jan 12   cal 1/12   cal tomorrow    that day in mbCal
 #   2+2*3   sqrt(2)   2^10   17%5   2*pi              arithmetic; Go copies it
 #   example.com                                       opens a web address
 #

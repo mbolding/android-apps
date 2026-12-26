@@ -21,6 +21,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- mbHome's cal command: show the day in the day extra (2027-01-08) -->
+            <intent-filter>
+                <action android:name="com.markbolding.action.SHOW_DAY" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
