@@ -200,6 +200,15 @@ ICONS["mbYule"] = [
     stroke("M36,69 L72,78", INK, 6.5, "round", 0.75),
 ]
 
+# mbPulp: a fat little paperback seen face on, a ringed red planet on its cover and its page edges showing.
+ICONS["mbPulp"] = [
+    stroke("M39,32 H66 V74 H39 z", INK, 3.4, "round"),
+    stroke("M70.5,36 V78.5 H43", MUTED, 2.2, "round", 0.55),
+    fill(circle(52.5, 48, 7), RED),
+    stroke("M42.5,52.5 C47,53.5 58,48.5 62.5,43.5", INK, 2.0, "round"),
+    stroke("M45,64 H60 M48,68.5 H57", INK, 2.0, "round", 0.8),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
