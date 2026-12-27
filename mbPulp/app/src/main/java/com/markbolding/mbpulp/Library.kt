@@ -18,7 +18,7 @@ data class Book(
 
 /** The books, as files in filesDir/books with a list in filesDir/books.json. */
 object Library {
-    private const val MAX_BOOK = 300L * 1024 * 1024
+    const val MAX_BOOK = 300L * 1024 * 1024
 
     /** Most recently added first. */
     val books = mutableStateOf<List<Book>>(emptyList())
@@ -62,7 +62,6 @@ object Library {
     fun copyIn(ctx: Context, uri: Uri): Book {
         val tmp = File.createTempFile("incoming", ".epub", ctx.cacheDir)
         try {
-            val sha = MessageDigest.getInstance("SHA-256")
             val input = try {
                 ctx.contentResolver.openInputStream(uri)
             } catch (e: Exception) {
@@ -77,18 +76,31 @@ object Library {
                         if (n < 0) break
                         total += n
                         if (total > MAX_BOOK) throw EpubException("That file is too big to be a book.")
-                        sha.update(buf, 0, n)
                         o.write(buf, 0, n)
                     }
                 }
             }
-            val id = sha.digest().take(12).joinToString("") { "%02x".format(it) }
-            val book = Epub(tmp).use { Book(id, it.title, it.author, System.currentTimeMillis()) }
-            tmp.copyTo(file(ctx, id), overwrite = true)
-            return book
+            return keep(ctx, tmp)
         } finally {
             tmp.delete()
         }
+    }
+
+    /** Check that a file opens as a book and copy it into the shelf's folder. Also off the main thread. */
+    fun keep(ctx: Context, from: File): Book {
+        val sha = MessageDigest.getInstance("SHA-256")
+        from.inputStream().use { s ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = s.read(buf)
+                if (n < 0) break
+                sha.update(buf, 0, n)
+            }
+        }
+        val id = sha.digest().take(12).joinToString("") { "%02x".format(it) }
+        val book = Epub(from).use { Book(id, it.title, it.author, System.currentTimeMillis()) }
+        from.copyTo(file(ctx, id), overwrite = true)
+        return book
     }
 
     fun add(ctx: Context, book: Book) {

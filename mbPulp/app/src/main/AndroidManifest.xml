@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions: books come from the file picker or another app, and links open in the browser. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- To download a book from Project Gutenberg when you tap EPUB. Nothing else uses it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="mbPulp"

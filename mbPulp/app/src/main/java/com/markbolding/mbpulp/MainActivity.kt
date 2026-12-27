@@ -290,7 +290,7 @@ fun ShelfScreen(
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             if (books.isEmpty()) item(key = "none") {
                 Column(Modifier.padding(top = 10.dp)) {
-                    Hint("Tap EPUB under a book to download it in your browser, then open the download with mbPulp.")
+                    Hint("Tap EPUB under a book to download it from Project Gutenberg, then read.")
                     Hint("Or press open an EPUB to pick one already on the phone. Books you open stay here.")
                 }
             }
@@ -335,7 +335,7 @@ fun ShelfScreen(
             }
             item(key = "foot") {
                 Column(Modifier.padding(top = 16.dp, bottom = 32.dp)) {
-                    Hint("Links open in your browser. EPUB is Project Gutenberg's file. Standard Ebooks pages have their own download buttons.")
+                    Hint("EPUB downloads Project Gutenberg's file. The other links open in your browser. Standard Ebooks pages have their own download buttons: open the download with mbPulp.")
                     Hint("Everything on this list is public domain in the US.")
                 }
             }
@@ -354,10 +354,15 @@ private fun PickRow(p: Pick, mine: Book?, onOpen: (String) -> Unit) {
         }
         Text(p.author, style = MaterialTheme.typography.bodyMedium, color = pal.muted)
         Text(p.about, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+        val state = Downloads.states[p.gutenberg]
+        if (mine == null && state is Downloads.State.Failed) Hint(state.why, pal.accent)
         // Pulled left so the first word lines up with the text above it.
         Row(Modifier.offset(x = (-6).dp)) {
             if (mine != null) ActionText("read", pal.accent) { onOpen(mine.id) }
-            else ActionText("EPUB", pal.ink) { browse(ctx, p.epub) }
+            else if (state is Downloads.State.Going) {
+                val percent = state.percent
+                ActionText(if (percent == null || percent < 0) "fetching, stop" else "$percent%, stop", pal.accent) { Downloads.cancel(p) }
+            } else ActionText("EPUB", pal.ink) { Downloads.start(ctx, p) }
             p.standard?.let { url -> ActionText("Standard Ebooks", pal.muted) { browse(ctx, url) } }
             ActionText("Gutenberg", pal.muted) { browse(ctx, p.page) }
         }

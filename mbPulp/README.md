@@ -3,8 +3,8 @@
 An EPUB reader with a shelf of pulp to read: old space opera, the fantasy early D&D grew out of, and a little academic satire. A native version of the Pulp shelf web page, in the same paper-and-ink style as the other apps.
 
 ## Getting a book
-- Tap **EPUB** under a book on the list. It downloads from Project Gutenberg in your browser. When it's done, open the download and choose **mbPulp**.
-- **Standard Ebooks** opens that book's page there, for a more carefully set edition with its own download buttons. **Gutenberg** opens the book's Gutenberg page.
+- Tap **EPUB** under a book on the list. It downloads from Project Gutenberg straight onto your shelf, and the word changes to **read**. Tap while it's fetching to stop it.
+- **Standard Ebooks** opens that book's page there, for a more carefully set edition with its own download buttons. Open the download and choose **mbPulp**. **Gutenberg** opens the book's Gutenberg page.
 - **open an EPUB** picks any EPUB already on the phone. It starts in Downloads.
 - Sharing an EPUB from another app to **mbPulp** works too.
 
@@ -20,6 +20,6 @@ Books you open are copied into the app and stay at the top of the shelf, with ho
 On the shelf, **◐ / ○ / ●** cycles auto, light and dark.
 
 ## Notes
-- No permissions, and the app itself never uses the network. Links open in your browser.
+- The app goes online only when you tap **EPUB**, and only to Project Gutenberg. Other links open in your browser. Internet access is its only permission.
 - Books are shown in the app's own type, without the publisher's fonts and layout. Tables come out as plain lines, and drawings in SVG show as their description.
 - Copy-protected (DRM) books can't be opened.
