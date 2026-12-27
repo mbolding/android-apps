@@ -21,6 +21,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbCat:** cat spotter with a live camera view, boxes and confidence from an on-device object detector (MediaPipe, EfficientDet-Lite0), a sightings count and snapshots (written 2026-12-12, being tested). The second step of mbML.
 - **mbForecast:** log of the Weather Service's Birmingham forecasts against the airport's readings, with each forecast's usual error, a rain record and the past year built in (written 2026-12-25, being tested)
 - **mbYule:** yule log with live simulated flames, made-up crackle, logs that can burn down to embers and sparks when poked (written 2026-12-25, being tested)
+- **mbPulp:** EPUB reader with a reading list of old pulp, a native version of the Pulp shelf web page (written 2026-12-26, being tested)
 
 ## Next, in order
 

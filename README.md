@@ -17,6 +17,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbCal](mbCal/) | Calendar viewer: week at a glance, day timeline with free time marked, month and year as small multiples; reads the phone's Google calendars, never changes them |
 | [mbDrawer](mbDrawer/) | Port of the Mac's Text Drawer: keep pieces of text and pictures from the Share sheet, a Quick Settings tile or a drop, as cards to copy again; with a home-screen widget |
 | [mbGopher](mbGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
+| [mbPulp](mbPulp/) | EPUB reader with a shelf of public domain pulp science fiction, early fantasy and academic satire: opens any EPUB, keeps your place, chapter contents, and paper, sepia or night pages |
 | [mbCat](mbCat/) | Cat spotter: a live camera view that boxes every cat it sees with how sure it is, counts sightings, and saves snapshots with the boxes drawn in; runs fully on the phone |
 | [mbForecast](mbForecast/) | Forecast against fact: a log of what the Weather Service said for Birmingham and what the airport measured, for highs, lows and rain from one to seven days ahead, with the past year built in |
 
