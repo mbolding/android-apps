@@ -33,13 +33,14 @@ layout(location=4) in vec2 aLook;
 uniform mat4 uVP, uModel;
 uniform vec3 uRight;
 uniform vec2 uView;
-uniform float uFocal, uInk, uHair, uBias;
+uniform float uFocal, uInk, uHair, uBias, uOnly;
 uniform vec4 uPal[8];
 out vec4 vColor;
 out float vFar;
 void main() {
   vec4 a = uVP * (uModel * vec4(aA, 1.0) + vec4(uRight * aSide.x, 0.0));
   vec4 b = uVP * (uModel * vec4(aB, 1.0) + vec4(uRight * aSide.y, 0.0));
+  if (uOnly >= 0.0 && abs(aLook.x - uOnly) > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   const float near = 0.4;
   if (a.w < near && b.w < near) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   if (a.w < near) a = mix(a, b, (near - a.w) / (b.w - a.w));
@@ -274,6 +275,7 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
         fill(checks, identity, fog)
         if (game.alone && ghostInk.count > 0 && game.mode != Game.Mode.PAGE) stroke(ghostInk, identity, fog, thick * 0.7f)
         stroke(ink, identity, fog, thick)
+        stroke(ink, identity, fog, thick, only = RED)     // yours again, over the lines of those behind you
         stroke(marks, identity, fog, thick)
 
         // Then what stands up
@@ -478,7 +480,7 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
         glBindVertexArray(0)
     }
 
-    private fun stroke(b: Batch, m: FloatArray, fog: Float, thick: Float, bias: Float = 0f, fade: Float = 1f) {
+    private fun stroke(b: Batch, m: FloatArray, fog: Float, thick: Float, bias: Float = 0f, fade: Float = 1f, only: Float = -1f) {
         if (b.count == 0) return
         common(strokeProg, m, fog, fade)
         glUniform2f(loc(strokeProg, "uView"), wide.toFloat(), high.toFloat())
@@ -486,6 +488,7 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
         glUniform1f(loc(strokeProg, "uInk"), thick)
         glUniform1f(loc(strokeProg, "uHair"), max(1.2f, high / 900f))
         glUniform1f(loc(strokeProg, "uBias"), bias)
+        glUniform1f(loc(strokeProg, "uOnly"), only)
         glBindVertexArray(b.vao)
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, b.count)
         glBindVertexArray(0)
