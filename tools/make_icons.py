@@ -219,6 +219,14 @@ ICONS["mbCam"] = [
     stroke("M34,74 H70", INK, 3.4, "round"),
 ]
 
+# mbRace: a bend in a road seen from above, and the red line a pen-car has drawn through it.
+ICONS["mbRace"] = [
+    stroke("M33,76 V58 A25,25 0 0 1 58,33 H76", INK, 3.0, "round"),
+    stroke("M53,76 V62 A9,9 0 0 1 62,53 H76", INK, 3.0, "round"),
+    stroke("M43,77 C43,56 47,45 62,43", RED, 3.2, "round"),
+    fill("M73,42.5 L62,37.8 L62.6,48 z", RED),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
