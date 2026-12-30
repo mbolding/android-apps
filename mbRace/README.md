@@ -15,6 +15,8 @@ Hold the phone on its side and turn it like a steering wheel. If you're lying ba
 
 The red mark at the bottom shows your steering. Braking and turning share the same grip, so slow down before a bend, not in it. Rough ground is slow and slippery, and if you go a long way off, the pen is lifted and put back on the road.
 
+Cars bump with their real length. A push from straight behind shoves a car along, a tap on its back corner slews it sideways, and yours can be tapped too. Arrow signs on the outside of bends fall over when you hit them and stay down until the next race. They cost you a little speed.
+
 Swipe back, or tap **pause**, to stop. When you go on, hold the phone how you like and that's straight ahead again.
 
 Your best lap on each track is kept on the phone. Permissions: none. No libraries beyond the usual Compose ones.

@@ -31,6 +31,9 @@ class Track(val name: String, val key: String, control: List<Pair<Float, Float>>
     val length: Float
     val line: FloatArray              // the racing line, metres left of centre
     val pace: FloatArray              // how fast the racing line can be driven, m/s
+    val signs: List<Sign>             // arrow boards on the outside of the sharp bends
+
+    class Sign(val x: Float, val y: Float, val h: Float, val left: Boolean)
 
     init {
         // Catmull-Rom through the control points, evened out, softened, evened out again.
@@ -74,6 +77,7 @@ class Track(val name: String, val key: String, control: List<Pair<Float, Float>>
         gap = total / n
         line = racingLine()
         pace = paceOf(line)
+        signs = putSigns()
     }
 
     fun wrap(i: Int) = ((i % n) + n) % n
@@ -93,6 +97,18 @@ class Track(val name: String, val key: String, control: List<Pair<Float, Float>>
         return least
     }
     fun good() = tightest() > 13f && closest() > 2 * HALF + 9f
+
+    private fun putSigns(): List<Sign> {
+        val out = ArrayList<Sign>()
+        for (i in 0 until n step 3) {
+            val k = bend[i]
+            if (abs(k) < 0.022f) continue
+            val off = if (k > 0) -HALF - 5f else HALF + 5f
+            val sx = x[i] - ty[i] * off; val sy = y[i] + tx[i] * off
+            if ((0 until n).all { hypot(x[it] - sx, y[it] - sy) > HALF + 3f }) out += Sign(sx, sy, heading(i), k > 0)
+        }
+        return out
+    }
 
     /** Slide each point across the road until the whole line bends as little as it can. */
     private fun racingLine(): FloatArray {

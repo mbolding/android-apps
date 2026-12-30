@@ -139,6 +139,9 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
     private lateinit var carSolid: Batch
     private lateinit var carLines: Batch
     private lateinit var ink: Batch
+    private lateinit var signSolid: List<Batch>          // pointing left, then right
+    private lateinit var signLines: List<Batch>
+    private var thuds = 0
     private lateinit var ghostInk: Batch
     private var inkSent = 0
     private var inkPage = -1
@@ -215,6 +218,9 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
         strokeProg = program(STROKE_VS, STROKE_FS)
         fillProg = program(FILL_VS, FILL_FS)
         carSolid = fills(carShape.solid); carLines = strokes(carShape.lines)
+        listOf(SignShape(true), SignShape(false)).let { two ->
+            signSolid = two.map { fills(it.solid) }; signLines = two.map { strokes(it.lines) }
+        }
         ink = strokeBatch(TRAIL_MAX * LINE_FLOATS * 4)
         ghostInk = strokeBatch(4)
         inkPage = -1; ghostStale = true
@@ -287,6 +293,7 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
             glDepthMask(false)
             stroke(lines, identity, fog, 1f, 0.0006f, stand)
             glDepthMask(true)
+            for (p in game.posts) sign(p, fog, stand)
         }
         val big = 1.15f + (1f - e) * 3.5f        // from above, the cars are drawn large enough to see
         for (c in game.cars) car(c.x, c.y, c.h, c.who, big, fog, c.spin, c.slip, c.speed)
@@ -296,6 +303,18 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
     }
 
     private val spot = FloatArray(3)
+
+    private fun sign(p: Post, fog: Float, stand: Float) {
+        if (kotlin.math.hypot(p.x - eye[0], p.y - eye[1]) > 600f) return
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, p.x, p.y, 0.05f)
+        // Over it goes, away from whoever hit it
+        if (p.lean > 0f) Matrix.rotateM(model, 0, p.lean * 180f / PI.toFloat(), -p.dy, p.dx, 0f)
+        Matrix.rotateM(model, 0, p.h * 180f / PI.toFloat(), 0f, 0f, 1f)
+        val i = if (p.left) 0 else 1
+        fill(signSolid[i], model, fog, stand)
+        stroke(signLines[i], model, fog, 1f, 0.0008f, stand)
+    }
 
     private fun car(x: Float, y: Float, h: Float, who: Int, size: Float, fog: Float, spin: Float, slip: Float, speed: Float) {
         Matrix.setIdentityM(model, 0)
@@ -433,6 +452,7 @@ class RaceView(context: Context) : GLSurfaceView(context), GLSurfaceView.Rendere
             order.map { Board.Row(it.who, it.name, it.finish, it.laps.minOrNull() ?: 0f) }, dots
         )
         sound?.let {
+            if (g.thuds != thuds) { thuds = g.thuds; it.knock(g.thud) }
             val live = c != null && !paused && (g.mode == Game.Mode.RACE || g.mode == Game.Mode.READY || dive > 0.3f)
             it.speed = if (live) c!!.speed else 0f
             it.gas = if (live) c!!.gas else 0f

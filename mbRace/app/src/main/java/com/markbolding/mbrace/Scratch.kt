@@ -30,6 +30,9 @@ class Scratch {
 
     fun beep(high: Boolean) { beepHz = if (high) 1046f else 523f; beepNew = true }
 
+    @Volatile private var knockHard = 0f
+    fun knock(hard: Float) { knockHard = hard }
+
     @Volatile private var alive = false
     private var worker: Thread? = null
 
@@ -74,6 +77,7 @@ class Scratch {
     private var phase = 0f; private var beepPhase = 0f; private var beepLoud = 0f
     private var lowA = 0f; private var bandA = 0f; private var lowB = 0f; private var bandB = 0f
     private var engineLow = 0f; private var rumble = 0f; private var grain = 0.5f; private var grainTo = 0.5f
+    private var thump = 0f; private var thumpAge = 0f
     private var noise = 1234567
 
     private fun white(): Float {
@@ -86,6 +90,7 @@ class Scratch {
     private fun fill(out: FloatArray) {
         val to = if (on) 1f else 0f
         if (beepNew) { beepNew = false; beepLoud = 0.35f; beepPhase = 0f }
+        if (knockHard > 0f) { thump = knockHard; knockHard = 0f; thumpAge = 0f }
         for (i in out.indices) {
             gain += (to - gain) * 0.0008f
             v += (speed - v) * 0.0006f; g += (gas - g) * 0.0009f
@@ -122,7 +127,12 @@ class Scratch {
             if (beepPhase >= 1f) beepPhase -= 1f
             beepLoud *= 0.99985f
             val beep = sin(2 * PI.toFloat() * beepPhase) * beepLoud
-            out[i] = tanh((scratch + engine + squeal + rough) * n * 1.6f + beep) * gain * 0.8f
+
+            // A knock: a dull thump that drops in pitch, with a crack of noise on the front
+            thump *= 0.9997f; thumpAge += 1f / RATE
+            val knock = thump * (sin(2 * PI.toFloat() * (70f * thumpAge + 3f * min(1f, thumpAge * 30f))) * 0.6f +
+                (if (thumpAge < 0.012f) w * 0.4f else 0f))
+            out[i] = tanh((scratch + engine + squeal + rough) * n * 1.6f + beep + knock) * gain * 0.8f
         }
     }
 

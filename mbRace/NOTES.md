@@ -22,6 +22,11 @@ Forward and sideways speed in the car's frame, at least 120 steps a second. Side
 ## Rivals
 They use the same car, aim at a point ahead on the racing line, and brake to the track's `pace` times their skill. They ease off a little when ahead of you and push when behind (3.5% at most). With brakes "by itself" your car uses the same `pace` at 93%.
 
+## Knocks
+For bumping, a car is a line 3 m long and 1.2 m thick all round. The push lands where they touch, so it turns cars as well as shoving them, and `daze` weakens the steering and self-straightening for up to a second or the tyres would cancel the turn at once. Rivals ease off behind a car in their way. In the headless run a square hit at 14 m/s closing turned the front car 9°, a hit on the back corner 22° to 40°. Mark asked for this, and for signs that fall, on 2026-12-30.
+
+Signs belong to `Track`, their fallen state to `Game` (`Post`), and each is drawn on its own so it can lean.
+
 ## Drawing
 - A stroke is an instanced quad with a width in metres, widened in screen space. Below a hair's width it fades instead of thinning, so nothing shimmers. Far things fade into the paper.
 - Flat things are drawn in order with no depth test, like ink on paper. Trees and cars come after, filled with paper colour so they hide what's behind.

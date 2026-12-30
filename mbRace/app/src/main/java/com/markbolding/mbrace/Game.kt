@@ -17,6 +17,9 @@ const val BRAKE = 15f
 private const val PUSH = 10.5f        // m/s² from a standstill
 private const val OVER = 1.3f         // full tilt asks for this much more than the grip
 private const val TIGHT = 7f          // turning circle at walking pace, metres
+private const val REACH = 1.5f        // a car, for bumping: a line this far each way from its middle,
+private const val GIRTH = 1.2f        // this thick all round, so 5.4 m by 2.4 m
+private const val HEFT = 1.3f         // how hard it is to turn with a knock, for a car weighing 1
 private const val ALIGN = 1.7f        // how firmly a sliding car straightens itself
 
 const val LINE_FLOATS = 11            // one drawn stroke, see Scene
@@ -29,6 +32,15 @@ fun angle(a: Float): Float {
     return r
 }
 
+/** An arrow board: upright until hit, then it goes over the way it was pushed. */
+class Post(val x0: Float, val y0: Float, val h: Float, val left: Boolean) {
+    var x = x0; var y = y0
+    var lean = 0f                     // radians from upright
+    var dx = 1f; var dy = 0f          // which way it falls
+    var slide = 0f                    // m/s
+    var hit = false
+}
+
 class Car(val who: Int, val name: String) {
     var x = 0f; var y = 0f; var h = 0f
     var vx = 0f; var vy = 0f; var spin = 0f
@@ -38,6 +50,7 @@ class Car(val who: Int, val name: String) {
     var gone = 0                      // points passed since the start line, so laps are gone / n
     var off = 0f                      // metres left of the centreline
     var slip = 0f                     // 0 gripping to 1 sliding
+    var daze = 0f                     // 1 just after a knock, when the wheel does little, down to 0
     var skill = 1f
     var aim = 0f                      // where across the road a rival is heading, added to its line
     var laps = ArrayList<Float>()
@@ -87,14 +100,20 @@ class Game {
     var strokes = 0
     var page = 0                      // goes up each time the paper is wiped
 
+    var posts = emptyList<Post>()
+    var thuds = 0                     // knocks so far, and how hard the last was
+    var thud = 0f
     var bump = 0f                     // the last knock, for sound and buzz
     var lifted = 0f                   // seconds since you were put back on the road, counting down
 
     fun wipe() { strokes = 0; page++; cars.forEach { it.inked = false; it.skidding = false } }
 
+    private fun standPosts() { posts = track.signs.map { Post(it.x, it.y, it.h, it.left) } }
+
     /** The four pens going round by themselves, behind the menu. */
     fun showPage() {
         cars = line(listOf(1, 2, 3))
+        standPosts()
         mode = Mode.PAGE
         clock = 0f
         wipe()
@@ -103,6 +122,7 @@ class Game {
     fun startRace() {
         cars = if (alone) line(listOf(0)) else line(listOf(1, 2, 3, 0))
         me!!.skill = 1f
+        standPosts()
         if (alone) place(me!!, -18, 0f)
         mode = Mode.READY
         ready = 3.6f
@@ -127,7 +147,7 @@ class Game {
         c.x = track.x[j] - track.ty[j] * off
         c.y = track.y[j] + track.tx[j] * off
         c.h = track.heading(j)
-        c.vx = 0f; c.vy = 0f; c.spin = 0f
+        c.vx = 0f; c.vy = 0f; c.spin = 0f; c.daze = 0f
         c.inked = false; c.skidding = false
     }
 
@@ -154,6 +174,7 @@ class Game {
             follow(c, dt)
         }
         knocks()
+        signs(dt)
         for (c in cars) draw(c)
         me?.let { if (mode == Mode.RACE) tape(it) }
         if (mode == Mode.PAGE && (strokes > TRAIL_MAX * 3 / 4 || cars.all { it.gone > 5 * track.n })) wipe().also {
@@ -193,6 +214,12 @@ class Game {
                 want = if (o.off > 0) -4f else 4f
             }
         }
+        var clear = TOP                          // and don't drive into the back of them
+        for (o in cars) if (o !== c) {
+            val lead = (o.x - c.x) * cos(c.h) + (o.y - c.y) * sin(c.h)
+            val side = abs((o.y - c.y) * cos(c.h) - (o.x - c.x) * sin(c.h))
+            if (lead in 3f..14f && side < 2.3f) clear = min(clear, max(4f, o.speed + (lead - 6.5f) * 1.4f))
+        }
         c.aim += (want - c.aim) * dt * 1.6f
         val ahead = 7f + 0.32f * u
         val j = track.wrap(c.at + (ahead / track.gap).toInt() + 1)
@@ -202,7 +229,7 @@ class Game {
         val turn = angle(atan2(gy, gx) - c.h)
         val rate = 2 * max(u, 3f) * sin(turn) / hypot(gx, gy)
         c.steer = (-rate / mostTurn(max(u, 3f))).coerceIn(-1f, 1f)
-        val pace = paceAhead(c) * skill
+        val pace = min(clear, paceAhead(c) * skill)
         c.brake = ((u - pace) / 3f).coerceIn(0f, 1f)
         c.gas = if (u < pace) 1f else 0f
         if (mode == Mode.DONE && c.who == 0) { c.gas *= 0.5f }
@@ -220,7 +247,8 @@ class Game {
         // Turning. Full tilt asks for a bit more than the tyres have, at any speed.
         val want = if (u > 0.2f) -c.steer * mostTurn(max(u, 1f)) * (1f - 0.35f * rough) else 0f
         val lean = if (u > 3f) atan2(v, u) else 0f
-        c.spin += (want + ALIGN * lean - c.spin) * min(1f, dt * 10f)
+        c.spin += (want + ALIGN * lean - c.spin) * min(1f, dt * 10f * (1f - 0.93f * c.daze))
+        c.daze = max(0f, c.daze - dt * 1.1f)
         c.h = angle(c.h + c.spin * dt)
 
         // Along the car
@@ -319,22 +347,67 @@ class Game {
         return true
     }
 
+    /** Cars knock each other where they touch, so a tap on a back corner turns a car round. */
     private fun knocks() {
         for (i in cars.indices) for (j in i + 1 until cars.size) {
             val a = cars[i]; val b = cars[j]
-            val dx = b.x - a.x; val dy = b.y - a.y
+            if (hypot(b.x - a.x, b.y - a.y) > 2 * (REACH + GIRTH)) continue
+            // The nearest points of the two cars' middle lines, by going back and forth a few times
+            val ax = cos(a.h); val ay = sin(a.h); val bx = cos(b.h); val by = sin(b.h)
+            var s = ((b.x - a.x) * ax + (b.y - a.y) * ay).coerceIn(-REACH, REACH)
+            var t = 0f
+            repeat(6) {
+                t = ((a.x + ax * s - b.x) * bx + (a.y + ay * s - b.y) * by).coerceIn(-REACH, REACH)
+                s = ((b.x + bx * t - a.x) * ax + (b.y + by * t - a.y) * ay).coerceIn(-REACH, REACH)
+            }
+            val dx = b.x + bx * t - a.x - ax * s; val dy = b.y + by * t - a.y - ay * s
             val d = hypot(dx, dy)
-            if (d >= 2.7f || d < 1e-3f) continue
-            val nx = dx / d; val ny = dy / d
-            val push = (2.7f - d) * 0.5f
+            if (d >= 2 * GIRTH) continue
+            var nx = b.x - a.x; var ny = b.y - a.y
+            if (d > 0.05f) { nx = dx / d; ny = dy / d } else { val q = max(0.01f, hypot(nx, ny)); nx /= q; ny /= q }
+            val push = (2 * GIRTH - d) * 0.5f
             a.x -= nx * push; a.y -= ny * push
             b.x += nx * push; b.y += ny * push
-            val closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
-            if (closing > 0) {
-                val k = closing * 0.65f
-                a.vx -= nx * k; a.vy -= ny * k
-                b.vx += nx * k; b.vy += ny * k
-                if (a.who == 0 || b.who == 0) bump = max(bump, min(1f, closing / 8f))
+
+            // Where they touch, from each middle, and how fast they close there, turning included
+            val rax = ax * s + nx * GIRTH; val ray = ay * s + ny * GIRTH
+            val rbx = bx * t - nx * GIRTH; val rby = by * t - ny * GIRTH
+            val closing = (a.vx - a.spin * ray - b.vx + b.spin * rby) * nx + (a.vy + a.spin * rax - b.vy - b.spin * rbx) * ny
+            if (closing <= 0) continue
+            val ta = rax * ny - ray * nx; val tb = rbx * ny - rby * nx
+            val k = 1.3f * closing / (2f + ta * ta / HEFT + tb * tb / HEFT)
+            a.vx -= nx * k; a.vy -= ny * k; a.spin = (a.spin - ta * k / HEFT).coerceIn(-5f, 5f)
+            b.vx += nx * k; b.vy += ny * k; b.spin = (b.spin + tb * k / HEFT).coerceIn(-5f, 5f)
+            val hard = min(1f, closing / 8f)
+            // The more it turned you, the longer until the wheel bites again
+            a.daze = max(a.daze, min(1f, hard * 0.3f + abs(ta * k / HEFT) / 2.5f))
+            b.daze = max(b.daze, min(1f, hard * 0.3f + abs(tb * k / HEFT) / 2.5f))
+            if (a.who == 0 || b.who == 0) knocked(hard)
+        }
+    }
+
+    private fun knocked(hard: Float) {
+        if (hard > 0.06f && bump < hard) { thuds++; thud = hard }
+        bump = max(bump, hard)
+    }
+
+    private fun signs(dt: Float) {
+        for (p in posts) {
+            if (p.hit) {
+                p.lean = min(1.5f, p.lean + dt * (2f + 7f * p.lean))
+                p.x += p.dx * p.slide * dt; p.y += p.dy * p.slide * dt
+                p.slide *= 1 - 3f * dt
+                continue
+            }
+            for (c in cars) {
+                if (abs(p.x - c.x) > 5f || abs(p.y - c.y) > 5f || c.speed < 0.5f) continue
+                val s = ((p.x - c.x) * cos(c.h) + (p.y - c.y) * sin(c.h)).coerceIn(-REACH, REACH)
+                if (hypot(p.x - c.x - cos(c.h) * s, p.y - c.y - sin(c.h) * s) > GIRTH + 0.7f) continue
+                val v = c.speed
+                p.hit = true; p.dx = c.vx / v; p.dy = c.vy / v; p.slide = v * 0.6f
+                c.vx *= 0.85f; c.vy *= 0.85f
+                if (c.who == 0) knocked((v / 25f).coerceIn(0.3f, 0.8f))
+                break
             }
         }
     }

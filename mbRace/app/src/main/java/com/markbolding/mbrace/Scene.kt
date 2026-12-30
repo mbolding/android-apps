@@ -105,8 +105,6 @@ class Scenery(val t: Track) {
                         b[0] + (d[0] - b[0]) * f, b[1] + (d[1] - b[1]) * f, 0f, 0.3f, INK, 0.9f
                     )
                 }
-                // and an arrow board's worth of warning on the outside
-                if (abs(k) > 0.022f && i % 3 == 0) board(i, -s * (HALF + 5f), k > 0)
             }
         }
         // Tufts, for a sense of speed
@@ -128,28 +126,6 @@ class Scenery(val t: Track) {
             fun p(u: Float, v: Float) = checks.point(t.x[0] + ex * u - ey * v, t.y[0] + ey * u + ex * v, 0f, 0f, INK)
             p(u0, v0); p(u1, v0); p(u1, v1); p(u0, v0); p(u1, v1); p(u0, v1)
         }
-    }
-
-    /** A chevron sign standing at the outside of a sharp bend. */
-    private fun board(i: Int, off: Float, left: Boolean) {
-        val p = FloatArray(2); side(i, off, p)
-        if (roadNear(p[0], p[1]) < HALF + 3f) return
-        val (x, y) = p[0] to p[1]
-        val w = 1.1f; val z0 = 0.7f; val z1 = 2.1f
-        box(x, y, w, z0, z1)
-        lines.add(x, y, 0f, x, y, z0, 0.1f)
-        val s = if (left) -1f else 1f
-        for (o in floatArrayOf(-0.45f, 0.25f)) {
-            lines.add(x, y, z1 - 0.25f, x, y, (z0 + z1) / 2, 0.16f, INK, 1f, s * o, s * (o + 0.4f))
-            lines.add(x, y, z0 + 0.25f, x, y, (z0 + z1) / 2, 0.16f, INK, 1f, s * o, s * (o + 0.4f))
-        }
-    }
-
-    private fun box(x: Float, y: Float, w: Float, z0: Float, z1: Float) {
-        solid.point(x, y, z0, -w); solid.point(x, y, z0, w); solid.point(x, y, z1, w)
-        solid.point(x, y, z0, -w); solid.point(x, y, z1, w); solid.point(x, y, z1, -w)
-        lines.add(x, y, z0, x, y, z0, 0.09f, INK, 1f, -w, w); lines.add(x, y, z1, x, y, z1, 0.09f, INK, 1f, -w, w)
-        lines.add(x, y, z0, x, y, z1, 0.09f, INK, 1f, -w, -w); lines.add(x, y, z0, x, y, z1, 0.09f, INK, 1f, w, w)
     }
 
     /** A chequered banner across the start. */
@@ -334,6 +310,25 @@ class CarShape {
                 // A paper hub, just proud of the tyre
                 tri(floatArrayOf(x, y + s * (w + 0.01f), r), p(a, s * 1.08f, 0.2f), p(b, s * 1.08f, 0.2f), PAPER)
             }
+        }
+    }
+}
+
+/** An arrow board, seen by someone driving along x, that can be knocked flat. */
+class SignShape(left: Boolean) {
+    val solid = Fills()
+    val lines = Strokes()
+
+    init {
+        val w = 1.1f; val z0 = 0.7f; val z1 = 2.1f; val s = if (left) 1f else -1f
+        solid.point(0f, -w, z0); solid.point(0f, w, z0); solid.point(0f, w, z1)
+        solid.point(0f, -w, z0); solid.point(0f, w, z1); solid.point(0f, -w, z1)
+        for (z in floatArrayOf(z0, z1)) lines.add(0f, -w, z, 0f, w, z, 0.09f)
+        for (y in floatArrayOf(-w, w)) lines.add(0f, y, z0, 0f, y, z1, 0.09f)
+        lines.add(0f, 0f, 0f, 0f, 0f, z0, 0.1f)
+        val mid = (z0 + z1) / 2
+        for (o in floatArrayOf(-0.45f, 0.25f)) for (z in floatArrayOf(z1 - 0.25f, z0 + 0.25f)) {
+            lines.add(0f, s * o, z, 0f, s * (o + 0.4f), mid, 0.16f)
         }
     }
 }
