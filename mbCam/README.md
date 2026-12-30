@@ -11,7 +11,7 @@ Turns the phone into a camera you can check from a browser. Leave it on a shelf 
 You can then lock the phone. Leave it plugged in. **stop**, in the app or on the notification, turns everything off.
 
 ## On the page
-- **wide**, **main** and **4×** switch between the phone's back lenses.
+- **wide**, **main** and **4×** switch between the phone's back lenses. On the Pixel 10 Pro the last one is **5×**.
 - **take a still** saves a full-size photo.
 - **time-lapse** takes a frame every 2 seconds to 5 minutes until you press **stop**, then saves a video that plays 30 frames a second. An hour at one frame every 10 seconds makes 12 seconds of video. The lens stays put while it runs. You can close the page, it carries on.
 - **Saved on the phone** shows the latest stills and time-lapses. Tap one to open it, or **save** to download it.
