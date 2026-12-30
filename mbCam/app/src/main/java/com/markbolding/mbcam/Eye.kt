@@ -375,22 +375,30 @@ class Eye(
 
     // ---- Lenses ----------------------------------------------------------
 
-    /** The lenses behind the back camera, told apart by how much they magnify next to the main one. */
+    /**
+     * The lenses behind the back camera, told apart by how much they magnify next to the main one.
+     * Some phones also list crops of a lens as cameras (the Pixel 10 Pro has a 2× crop of each), with
+     * the same focal length on a smaller sensor. Only the widest view of each lens is kept.
+     */
     private fun findLenses(): List<Lens> {
+        fun focal(c: CameraCharacteristics) = c[CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull()
         fun reach(c: CameraCharacteristics): Float? {
-            val f = c[CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull() ?: return null
+            val f = focal(c) ?: return null
             val w = c[CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE]?.width ?: return null
             return if (w > 0) f / w else null
         }
         val main = reach(chars)
         val found = if (main == null) emptyList() else chars.physicalCameraIds.mapNotNull { id ->
-            val x = (reach(cm.getCameraCharacteristics(id)) ?: return@mapNotNull null) / main
+            val c = cm.getCameraCharacteristics(id)
+            Triple(id, focal(c) ?: return@mapNotNull null, (reach(c) ?: return@mapNotNull null) / main)
+        }.sortedBy { it.third }.distinctBy { it.second }.map { (id, _, x) ->
             when {
                 x < 0.85f -> Lens("wide", "wide", id, x)
                 x < 1.5f -> Lens("main", "main", id, 1f)
                 else -> Lens("tele", "${x.roundToInt()}×", id, x)
             }
-        }.sortedBy { it.zoom }.distinctBy { it.key }
+        }.distinctBy { it.key }
+        Log.i(TAG, "lenses: ${found.joinToString { "${it.label}=${it.physicalId}" }}")
         return found.ifEmpty { listOf(Lens("main", "main", null, 1f)) }
     }
 }
