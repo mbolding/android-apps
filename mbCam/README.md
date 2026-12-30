@@ -30,6 +30,7 @@ With Tailscale on the phone and on the device you're watching from, use the addr
 - There's no sound.
 
 ## Good to know
+- If the browser says the phone **refused to connect**, mbCam isn't running. Open it on the phone and tap **start**.
 - It has to be started on the phone. Android doesn't let an app turn itself into a camera from the background, so after a restart, open mbCam and tap **start** again.
 - If the phone dies during a time-lapse, the part it had is turned into a video the next time you start mbCam.
 - If another app needs the camera, mbCam gives way and tries again every few seconds.

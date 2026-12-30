@@ -227,9 +227,16 @@ fun CamScreen(themeMode: Int, dark: Boolean, onTheme: (Int) -> Unit) {
                     "and the camera is only on while someone is looking or a picture is being taken.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Row(Modifier.offset(x = (-6).dp)) {
-                ActionText("start") { if (ASK.all { has(ctx, it) }) CamService.start(ctx) else ask.launch(ASK) }
-            }
+            Text(
+                "start",
+                style = MaterialTheme.typography.headlineMedium,
+                color = pal.accent,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier
+                    .clickable { if (ASK.all { has(ctx, it) }) CamService.start(ctx) else ask.launch(ASK) }
+                    .padding(vertical = 14.dp),
+            )
+            Hint("The address to open in a browser shows up here once it's started.")
             if (refused) {
                 Hint("mbCam needs the camera. Android may not ask again, so allow it in settings.", pal.accent)
                 Row(Modifier.offset(x = (-6).dp)) { ActionText("open settings") { openSettings() } }
@@ -260,15 +267,20 @@ fun CamScreen(themeMode: Int, dark: Boolean, onTheme: (Int) -> Unit) {
         }
 
         Spacer(Modifier.height(8.dp)); Hairline(); Spacer(Modifier.height(8.dp))
-        Text("Open in a browser", style = MaterialTheme.typography.titleMedium)
-        if (addresses.isEmpty()) Hint("No Wi-Fi. Join a network, or turn on Tailscale.")
-        for ((where, a) in addresses) Row(verticalAlignment = Alignment.CenterVertically) {
-            SelectionContainer(Modifier.weight(1f)) {
-                Text("http://$a:$PORT", style = Num.copy(fontSize = 19.sp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        // Only once the page is up: an address that refuses to connect is worse than none
+        if (s.running) {
+            Text("Open in a browser", style = MaterialTheme.typography.titleMedium)
+            if (addresses.isEmpty()) Hint("No Wi-Fi. Join a network, or turn on Tailscale.")
+            for ((where, a) in addresses) Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    SelectionContainer {
+                        Text("http://$a:$PORT", style = Num.copy(fontSize = 19.sp), modifier = Modifier.padding(vertical = 4.dp))
+                    }
+                }
+                Text(where, style = Num.copy(fontSize = 14.sp), color = pal.muted)
             }
-            Text(where, style = Num.copy(fontSize = 14.sp), color = pal.muted)
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
         Password()
         Spacer(Modifier.height(8.dp))
         Hint("On Wi-Fi the page isn't encrypted, so someone on the same network could see the password and the picture. Over Tailscale it is.")

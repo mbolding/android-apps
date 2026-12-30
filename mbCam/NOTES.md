@@ -5,6 +5,7 @@ A network camera: live view, lens switching, stills and time-lapse from a web pa
 ## Mark's choices
 - OK'd before building (2026-12-29): the camera, network access, and running with the screen off, with a password on the page and a notification while the camera is on.
 - No sound in the first version.
+- 0.2 (2026-12-29): the addresses show only while the page is up. In 0.1 they were always there, and Mark opened one before tapping start.
 
 ## Permissions
 CAMERA, INTERNET (Android asks for it to listen as well as to connect; mbCam never connects out), FOREGROUND_SERVICE and FOREGROUND_SERVICE_CAMERA, WAKE_LOCK, POST_NOTIFICATIONS. Saving goes through the media store, which needs none.
@@ -20,7 +21,7 @@ CAMERA, INTERNET (Android asks for it to listen as well as to connect; mbCam nev
 
 ## How it works
 - **The camera is open only when needed.** `Eye.update()` compares what's wanted (a live view, a queued picture) with what's open, and closes 3 s after the last need. A camera foreground service that was started from the screen may reopen the camera later in the background, which is what makes this possible. It can't be started from the background or at boot.
-- **Lenses.** The back camera on the Pixel 6 Pro is logical camera 0 with physical cameras 2 (main), 4 (wide) and 3 (4×). `findLenses` names them by focal length over sensor width, relative to the main one, so no ids are hard-coded. Each session asks for the physical lens with `setPhysicalCameraId`. If the phone refuses, it falls back to `CONTROL_ZOOM_RATIO`, where Android picks the lens and may crop the main one.
+- **Lenses.** The back camera on the Pixel 6 Pro is logical camera 0 with physical cameras 2 (main), 3 (wide) and 4 (4×). `findLenses` names them by focal length over sensor width, relative to the main one, so no ids are hard-coded. Each session asks for the physical lens with `setPhysicalCameraId`. If the phone refuses, it falls back to `CONTROL_ZOOM_RATIO`, where Android picks the lens and may crop the main one.
 - **Three outputs:** 1280 × 720 for the live view, 1920 × 1080 for time-lapse, and the biggest JPEG for stills. Stills use the whole 4:3 sensor, so they show more than the live view.
 - **Live view** is motion JPEG (`multipart/x-mixed-replace`), which any browser shows in an `<img>`. Up to about 15 frames a second. A slow watcher skips frames. The page drops the stream when its tab is hidden. A connection stuck in one write for 10 s is cut, so a laptop that vanished doesn't keep the camera on.
 - **Pictures wait** for the exposure to settle, at least 1 s and at most 3 s after the lens starts.
