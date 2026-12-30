@@ -22,6 +22,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbForecast:** log of the Weather Service's Birmingham forecasts against the airport's readings, with each forecast's usual error, a rain record and the past year built in (written 2026-12-25, being tested)
 - **mbYule:** yule log with live simulated flames, made-up crackle, logs that can burn down to embers and sparks when poked (written 2026-12-25, being tested)
 - **mbPulp:** EPUB reader with a reading list of old pulp, a native version of the Pulp shelf web page (written 2026-12-26, being tested)
+- **mbCam:** network camera you check from a browser, over Wi-Fi or Tailscale, with the wide, main and 4× lenses, stills and time-lapse (written 2026-12-29, being tested). For a plain USB webcam no app is needed: plug the phone in, open USB preferences from the notification and choose Webcam.
 
 ## Next, in order
 
@@ -30,11 +31,6 @@ The build order for the experiment phone, with what each app needs and where the
 - Then MediaPipe: hand tracking and gesture recognition, which could drive mbPad keys with hand gestures
 - Later: a small language model running fully on the phone (a 1-billion-parameter Gemma, for example), which the 12 GB of RAM allows
 - Catch: apps can't program the Tensor TPU directly, so models run on the CPU or the Mali GPU (LiteRT)
-
-### 2. mbCam: network webcam (medium)
-- For a plain USB webcam, no app is needed. Android's built-in mode works on this phone: plug it in, open USB preferences from the notification, choose Webcam.
-- The app adds what the built-in mode can't: streaming over Wi-Fi or Tailscale to a browser or OBS, the 4× telephoto lens, time-lapse, and a remote camera you can check from anywhere (like `pi-zero-webcam`)
-- Catch: an app can't use the built-in USB webcam path, because only Android's own system app has access to it
 
 ## Later, or add-ons to existing apps
 

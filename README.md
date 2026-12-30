@@ -19,6 +19,7 @@ Mark Bolding's native Android apps, written for a Pixel 6 in Kotlin with Jetpack
 | [mbGopher](mbGopher/) | Port of the Mac's Gopher Browser: gopher, Gemini, Spartan, finger and anonymous FTP, with bookmarks, history, searches and built-in start pages |
 | [mbPulp](mbPulp/) | EPUB reader with a shelf of public domain pulp science fiction, early fantasy and academic satire: opens any EPUB, keeps your place, chapter contents, and paper, sepia or night pages |
 | [mbCat](mbCat/) | Cat spotter: a live camera view that boxes every cat it sees with how sure it is, counts sightings, and saves snapshots with the boxes drawn in; runs fully on the phone |
+| [mbCam](mbCam/) | Network camera: watch the phone's camera live from a browser on your own network, switch between its three lenses, and take stills and time-lapses from the page; password protected, and the camera is off when nobody needs it |
 | [mbForecast](mbForecast/) | Forecast against fact: a log of what the Weather Service said for Birmingham and what the airport measured, for highs, lows and rain from one to seven days ahead, with the past year built in |
 
 ## Archived

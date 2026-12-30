@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mbCam</title>
+<style>
+  :root { --paper: #FFFFF8; --ink: #111111; --muted: #77756C; --hair: #D9D6CA; --red: #C21F1F; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #151515; --ink: #E8E6DF; --muted: #8E8C85; --hair: #3A3936; --red: #FF6B5E; } }
+  body { background: var(--paper); color: var(--ink); font: 18px/1.5 Palatino, "Palatino Linotype", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; margin: 0 auto; max-width: 62em; padding: .8em 1em 3em; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-weight: normal; font-size: 1.4em; margin: 0; }
+  h2 { font-weight: normal; font-size: 1.1em; margin: 1.6em 0 .5em; border-top: 1px solid var(--hair); padding-top: .8em; }
+  button, select { font: inherit; color: inherit; background: none; border: 0; padding: .45em .4em; cursor: pointer; border-radius: 0; }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 1px solid var(--red); }
+  button:disabled { color: var(--muted); cursor: default; }
+  select { border-bottom: 1px solid var(--hair); }
+  select option { background: var(--paper); color: var(--ink); }
+  .act { text-decoration: underline; text-underline-offset: .2em; }
+  .stop { color: var(--red); }
+  #view { display: flex; align-items: center; justify-content: center; min-height: 12em; border: 1px solid var(--hair); margin: .5em 0; }
+  #view img { display: block; max-width: 100%; max-height: 78vh; cursor: zoom-in; }
+  #view:fullscreen { border: 0; margin: 0; background: #000; }
+  #view:fullscreen img { max-height: 100vh; cursor: zoom-out; }
+  #view .hint { padding: 2em; }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin-left: -.4em; }
+  #lenses button { color: var(--muted); }
+  #lenses button[aria-pressed=true] { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; }
+  .hint { color: var(--muted); font-style: italic; margin: .2em 0; }
+  #problem { color: var(--red); margin: .2em 0; }
+  #shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 1em; }
+  #shots a { color: inherit; }
+  #shots figure { margin: 0; font-size: .8em; line-height: 1.4; }
+  #shots img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--hair); box-sizing: border-box; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>mbCam</h1>
+  <form method="post" action="/logout"><button>sign out</button></form>
+</header>
+
+<div id="view"><img id="live" alt="Live picture from the phone" hidden><span class="hint" id="waiting">Opening the camera…</span></div>
+
+<div class="row">
+  <span id="lenses" role="group" aria-label="Lens"></span>
+  <button class="act" id="still">take a still</button>
+  <span id="lapseoff">time-lapse, a frame every
+    <select id="every" aria-label="How often">
+      <option value="2">2 s</option><option value="5">5 s</option><option value="10" selected>10 s</option>
+      <option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option>
+    </select>
+    <button class="act" id="start">start</button></span>
+  <span id="lapseon" hidden><span id="count"></span> <button class="act stop" id="stop">stop</button></span>
+</div>
+<p id="problem" role="alert"></p>
+<p class="hint" id="info"></p>
+
+<h2>Saved on the phone</h2>
+<div id="shots"></div>
+<p class="hint" id="none" hidden>Stills and time-lapses will show up here.</p>
+
+<script>
+const $ = id => document.getElementById(id)
+const live = $('live')
+let said = '', saidUntil = 0, lastNote, wasLapsing
+
+// The live picture. The camera is only on while someone looks, so let go of it when the tab is hidden.
+let again
+function look() {
+  clearTimeout(again)
+  if (document.hidden) { live.removeAttribute('src'); return }
+  live.src = '/live?' + Date.now()
+}
+// Browsers disagree about when a picture that never ends has "loaded", so go by whether it has a size yet
+setInterval(() => {
+  const showing = !!live.getAttribute('src') && live.naturalWidth > 0
+  live.hidden = !showing; $('waiting').hidden = showing
+}, 250)
+live.onerror = () => {
+  if (!live.getAttribute('src')) return
+  clearTimeout(again); again = setTimeout(look, 2000)
+}
+document.addEventListener('visibilitychange', () => { look(); if (!document.hidden) { state(); shots() } })
+live.onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('view').requestFullscreen?.()
+
+function say(s) { said = s || ''; saidUntil = Date.now() + 8000; $('problem').textContent = said }
+
+async function ask(path, form) {
+  const r = await fetch(path, form ? { method: 'POST', body: new URLSearchParams(form) } : {})
+  if (r.status === 401) { location.reload(); throw new Error('signed out') }
+  return r.json()
+}
+
+function span(n, every) {
+  const s = n * every
+  return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h'
+}
+
+let polling
+async function state() {
+  clearTimeout(polling)
+  try {
+    const s = await ask('/state')
+    if ($('lenses').childElementCount !== s.lenses.length) {
+      $('lenses').replaceChildren(...s.lenses.map(l => {
+        const b = document.createElement('button')
+        b.textContent = l.label; b.dataset.key = l.key
+        b.onclick = () => ask('/lens', { lens: l.key }).then(a => { say(a.problem); state() })
+        return b
+      }))
+    }
+    for (const b of $('lenses').children) b.setAttribute('aria-pressed', b.dataset.key === s.lens)
+    const on = s.every > 0
+    $('lapseon').hidden = !on; $('lapseoff').hidden = on
+    $('start').disabled = s.saving
+    if (on) $('count').textContent = `time-lapse: ${s.frames} frame${s.frames === 1 ? '' : 's'} over ${span(s.frames, s.every)}, ${(s.frames / 30).toFixed(1)} s of video`
+    if (Date.now() > saidUntil) $('problem').textContent = s.problem || ''
+    $('info').textContent = [
+      s.saving ? 'Saving the time-lapse' : s.note,
+      s.watchers > 1 ? s.watchers + ' watching' : null,
+      `battery ${s.battery}%, ${s.plugged ? 'plugged in' : 'not plugged in'}, ${s.warmth} °C`,
+    ].filter(Boolean).join(' · ')
+    if (s.note !== lastNote || (wasLapsing && !on)) shots()
+    lastNote = s.note; wasLapsing = on
+  } catch (e) {
+    $('problem').textContent = "Can't reach the phone. Trying again."
+    saidUntil = 0
+  }
+  if (!document.hidden) polling = setTimeout(state, 2000)
+}
+
+async function shots() {
+  const { shots } = await ask('/shots')
+  $('none').hidden = shots.length > 0
+  $('shots').replaceChildren(...shots.map(s => {
+    const q = `id=${s.id}&video=${s.video ? 1 : 0}`
+    const f = document.createElement('figure')
+    const open = document.createElement('a')
+    open.href = '/file?' + q; open.target = '_blank'
+    const img = document.createElement('img')
+    img.src = '/thumb?' + q; img.loading = 'lazy'; img.alt = s.video ? 'Time-lapse' : 'Still'
+    open.append(img)
+    const when = new Date(s.at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    const save = document.createElement('a')
+    save.href = '/file?save=1&' + q; save.textContent = 'save'
+    f.append(open, (s.video ? 'time-lapse, ' : '') + when + ' ', save)
+    return f
+  }))
+}
+
+$('still').onclick = async () => {
+  const b = $('still')
+  b.disabled = true; b.textContent = 'taking it…'
+  try { const a = await ask('/still', {}); say(a.problem); state() }
+  catch (e) { say("That didn't work. Try again.") }
+  b.disabled = false; b.textContent = 'take a still'
+}
+$('start').onclick = () => ask('/lapse', { every: $('every').value }).then(a => { say(a.problem); state() })
+$('stop').onclick = () => ask('/lapse/stop', {}).then(state)
+
+look(); state()
+</script>
+</body>
+</html>
