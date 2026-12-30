@@ -209,6 +209,16 @@ ICONS["mbPulp"] = [
     stroke("M45,64 H60 M48,68.5 H57", INK, 2.0, "round", 0.8),
 ]
 
+# mbCam: a camera's eye on a shelf, with a red heart and waves going out to whoever is watching.
+ICONS["mbCam"] = [
+    stroke(circle(50, 52, 15), INK, 3.4),
+    stroke(circle(50, 52, 8.5), MUTED, 1.8, mono_alpha=0.55),
+    fill(circle(50, 52, 4.4), RED),
+    stroke("M69,41.5 A21.7,21.7 0 0 1 69,62.5", INK, 3.0, "round", 0.8),
+    stroke("M75,36.5 A29.5,29.5 0 0 1 75,67.5", INK, 3.0, "round", 0.5),
+    stroke("M34,74 H70", INK, 3.4, "round"),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:
