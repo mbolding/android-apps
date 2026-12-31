@@ -44,7 +44,7 @@ object Help {
         HelpLine("g plan 9", "Google, in the browser", "g "),
         HelpLine("map coffee", "map search", "map "),
         HelpLine("torch", "flashlight, also on, off", "torch"),
-        HelpLine("settings wifi", "or bluetooth, battery, display…", "settings "),
+        HelpLine("set wifi", "settings, or just s, also battery, display…", "set "),
         HelpLine("copy words", "to the clipboard", "copy "),
         HelpLine("share words", "to any app", "share "),
         HelpLine("2+2*3", "arithmetic, Go copies it", ""),

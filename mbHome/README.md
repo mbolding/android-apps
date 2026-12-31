@@ -27,7 +27,7 @@ Borrowed from Plan 9's acme editor, where any text is a command. Type a command 
 - `call 2055551234`, `text NAME see you at 6`, `mail NAME subject` (these open the dialer, Messages or email with everything filled in; you press call or send)
 - `g plan 9` (Google results in the browser), `map coffee`, `example.com`
 - `torch`, `torch on`, `torch off`
-- `settings`, `settings wifi` (or bluetooth, battery, display, sound, apps, location, nfc, internet, date, home, developer)
+- `set` opens the phone's settings, `set wifi` goes straight to that page (or bluetooth, battery, display, sound, apps, location, nfc, internet, date, home, developer). `s` is short for it: `s`, `s wifi`. The full word `settings` works too.
 - `copy text`, `share text`
 - Into the other mb apps:
   - `cap buy milk` opens mbCapture with the words on the page, below anything already there
@@ -38,7 +38,7 @@ Borrowed from Plan 9's acme editor, where any text is a command. Type a command 
 
 **Your own words** live in a plain-text commands file: tap **edit** on the home screen. Each line is `word = what it does`. A URI (`https:`, `tel:`, `smsto:`, `mailto:`, `geo:`) opens; anything else runs as a command, and `$*` is whatever you type after the word. For example `w = https://en.wikipedia.org/wiki/Special:Search?search=$*` makes `w plan 9` search Wikipedia, and `mom = tel:+1…` makes `call mom` and `text mom hi` work. Your words override the built-in ones.
 
-**The tag line** is a row of words on the home screen, set by the file's `tag = g · w · timer 5 · torch · settings` line. Tap a word to run it; one that needs more (like `w`) opens search with it typed in.
+**The tag line** is a row of words on the home screen, set by the file's `tag = g · w · timer 5 · torch · set` line. Tap a word to run it; one that needs more (like `w`) opens search with it typed in.
 
 The editor works like acme's: **Put** saves, **Get** goes back to the saved copy, **Del** closes (press it twice to throw away changes). Back and Home save. Saving the file empty brings back the original.
 
