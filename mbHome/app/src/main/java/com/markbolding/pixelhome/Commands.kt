@@ -122,7 +122,7 @@ object Commands {
             "map", "maps" -> if (rest.isNotEmpty()) return view("map “$rest”", "geo:0,0?q=" + Uri.encode(rest))
             "web", "search", "g" -> if (rest.isNotEmpty()) return webSearch(rest)
             "torch", "flashlight", "light" -> return torch(rest)
-            "settings" -> return settings(rest)
+            "set", "s", "settings" -> return settings(rest)
             "copy" -> if (rest.isNotEmpty()) return Cmd("copy “$rest”") { copy(it, rest); null }
             "share" -> if (rest.isNotEmpty()) return share(rest)
         }
@@ -385,7 +385,7 @@ object Commands {
         "developer" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
     )
 
-    /** settings, settings wifi, settings battery, ... */
+    /** set, set wifi, s battery, ... */
     private fun settings(rest: String): Cmd? {
         val a = SETTINGS[rest.lowercase()] ?: return null
         return Cmd(if (rest.isEmpty()) "open settings" else "open $rest settings") { start(it, Intent(a)) }
@@ -541,8 +541,9 @@ object Commands {
 #   map coffee near me                                map search
 #   g plan 9 from bell labs (or web ...)              Google, in the browser
 #   torch   torch on   torch off                      flashlight
-#   settings  (or settings wifi, bluetooth, battery, display, sound, apps,
-#             location, nfc, internet, date, home, developer)
+#   set   (or just s)                                 the phone's settings
+#   set wifi  (or bluetooth, battery, display, sound, apps, location,
+#             nfc, internet, date, home, developer)
 #   copy some text      share some text
 #   cap buy milk                                      mbCapture, words added
 #   soma groove         radio fip                     plays that station
@@ -563,6 +564,6 @@ tea = timer 4
 
 # The tag line on the home screen. Tap a word to run it; a word that needs
 # more (like w, which needs ${'$'}*) opens search with it typed in.
-tag = g · w · timer 5 · torch · settings
+tag = g · w · timer 5 · torch · set
 """.trimStart()
 }
