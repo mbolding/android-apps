@@ -227,6 +227,15 @@ ICONS["mbRace"] = [
     fill("M73,42.5 L62,37.8 L62.6,48 z", RED),
 ]
 
+# mbPeople: one person in full ink, one fading behind, and a red line to write on.
+ICONS["mbPeople"] = [
+    stroke(circle(65, 43, 6.5), MUTED, 2.6, "round", 0.5),
+    stroke("M66,56 C73,56 78,60 78,67", MUTED, 2.6, "round", 0.5),
+    fill(circle(47, 42, 8.5), INK),
+    fill("M31,68 C31,58 38,54.5 47,54.5 C56,54.5 63,58 63,68 z", INK),
+    stroke("M31,76 H77", RED, 3.0, "round"),
+]
+
 def vd_path(s, mono):
     a = [f'android:pathData="{s["d"]}"']
     if "fill" in s:

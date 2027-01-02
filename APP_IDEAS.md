@@ -24,6 +24,7 @@ The build order for the experiment phone, with what each app needs and where the
 - **mbPulp:** EPUB reader with a reading list of old pulp, a native version of the Pulp shelf web page (written 2026-12-26, being tested)
 - **mbCam:** network camera you check from a browser, over Wi-Fi or Tailscale, with the wide, main and 4× lenses, stills and time-lapse (written 2026-12-29, being tested). For a plain USB webcam no app is needed: plug the phone in, open USB preferences from the notification and choose Webcam.
 - **mbRace:** tilt-steered racing game where the car is a pen and the race leaves a drawing, with rivals, a ghost of your best lap and a daily track (written 2026-12-30, being tested)
+- **mbPeople:** contacts page that starts empty and fills with the people you use, with typed commands and the source of every detail; read-only so far, editing comes later (written 2027-01-02, being tested)
 
 ## Next, in order
 
