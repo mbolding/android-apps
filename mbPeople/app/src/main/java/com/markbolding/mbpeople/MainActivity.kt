@@ -29,6 +29,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
 // ===========================================================================
@@ -235,12 +237,17 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
         }
     }
 
-    var line by remember { mutableStateOf("") }
+    // Typing must never wait. The line is read here only through [typing] and in the field and results
+    // themselves, so a key press doesn't redraw the page, and the searching is done off the main thread.
+    val lineState = remember { mutableStateOf("") }
+    val typing by remember { derivedStateOf { lineState.value.isNotBlank() } }
+    val anything by remember { derivedStateOf { lineState.value.isNotEmpty() } }
     var open by remember { mutableStateOf<String?>(null) }
     var writing by remember { mutableStateOf(false) }
     var showing by remember { mutableStateOf("") }   // "help", "sources" or nothing
     var say by remember { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
+    val here = remember { FocusRequester() }
     var bringUp by remember { mutableStateOf<String?>(null) }
 
     fun change(p: Person, f: (Mark) -> Mark) {
@@ -264,37 +271,89 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
         }
     }
 
-    /** Opens the phone's own app with everything filled in. You still press call or send. */
-    fun reach(verb: Verb, p: Person, to: String, text: String) {
-        use(p)
-        when (verb) {
-            Verb.CALL -> start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", to, null)))
-            Verb.TEXT -> start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", to, null)).putExtra("sms_body", text))
-            Verb.MAIL -> start(
-                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(to, "@") + if (text.isEmpty()) "" else "?subject=" + Uri.encode(text)))
+    fun editor(p: Person) = Intent(Intent.ACTION_EDIT)
+        .setDataAndType(People.uri(p), ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+        .putExtra("finishActivityOnSaveCompleted", true)
+
+    /** A number or address, filled in for the phone's contact editor. */
+    fun Intent.holding(bit: String): Intent = when {
+        bit.isEmpty() -> this
+        bit.contains('@') -> putExtra(ContactsContract.Intents.Insert.EMAIL, bit)
+        else -> putExtra(ContactsContract.Intents.Insert.PHONE, bit)
+    }
+
+    /** Opens the phone's own app with everything filled in. You still press call, send or save. */
+    fun reach(a: Act) {
+        val p = a.person
+        if (p == null) {
+            if (a.verb == Verb.NEW) start(
+                Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)
+                    .putExtra(ContactsContract.Intents.Insert.NAME, a.name)
+                    .putExtra("finishActivityOnSaveCompleted", true)
+                    .holding(a.to)
+                    .apply { if (a.text.isNotEmpty()) putExtra(ContactsContract.Intents.Insert.JOB_TITLE, a.text) }
             )
-            Verb.NOTE -> change(p) { it.copy(note = listOf(it.note, text).filter { n -> n.isNotBlank() }.joinToString("\n")) }
+            return
+        }
+        if (a.verb == Verb.OFF) {
+            change(p) { it.copy(last = 0L, pinned = false) }
+            say = "${p.name} is off the page. Still in your contacts."
+            return
+        }
+        use(p)
+        when (a.verb) {
+            Verb.CALL -> start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", a.to, null)))
+            Verb.TEXT -> start(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", a.to, null)).putExtra("sms_body", a.text))
+            Verb.MAIL -> start(
+                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(a.to, "@") + if (a.text.isEmpty()) "" else "?subject=" + Uri.encode(a.text)))
+            )
+            Verb.NOTE -> change(p) { it.copy(note = listOf(it.note, a.text).filter { n -> n.isNotBlank() }.joinToString("\n")) }
+            Verb.MAP -> start(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.to.replace('\n', ' ')))))
+            Verb.WEB -> start(Intent(Intent.ACTION_VIEW, Uri.parse(if (a.to.contains("://")) a.to else "https://${a.to}")))
+            // Android shows its own "copied" note.
+            Verb.COPY -> ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mbPeople", a.to))
+            Verb.SHARE -> start(
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, asText(p)), null)
+            )
+            Verb.PIN -> change(p) { it.copy(pinned = true) }
+            Verb.UNPIN -> change(p) { it.copy(pinned = false) }
+            Verb.EDIT -> start(editor(p))
+            Verb.ADD -> start(editor(p).holding(a.to))
+            Verb.OFF, Verb.NEW -> {}
         }
     }
 
-    fun show(p: Person) {
-        line = ""
+    /** Back to the page, with [p]'s card open if there is one. */
+    fun show(p: Person?) {
+        lineState.value = ""
         showing = ""
         writing = false
-        open = p.key
-        bringUp = p.key
+        open = p?.key
+        bringUp = p?.key
         focus.clearFocus()
     }
 
     fun run(a: Act) {
         say = null
-        reach(a.verb, a.person, a.to, a.text)
-        show(a.person)
+        reach(a)
+        show(if (a.verb == Verb.OFF) null else a.person)
+    }
+
+    fun pick(h: Hit) {
+        use(h.person)
+        show(h.person)
     }
 
     val everyone = people.orEmpty()
+    val from = remember(people) { sources(people.orEmpty()).size }
     val finder = remember(people, marks, now) { Finder(people.orEmpty(), marks, now) }
-    val answer = remember(finder, line) { finder.answer(line) }
+    // The last answer stays up until the next is ready. A key pressed meanwhile drops the search under way.
+    val answer = remember { mutableStateOf(Answer(blank = true)) }
+    LaunchedEffect(finder) {
+        snapshotFlow { lineState.value }.collectLatest { l ->
+            answer.value = withContext(Dispatchers.Default) { finder.answer(l) }
+        }
+    }
     val onIt = remember(people, marks, now) {
         people.orEmpty().mapNotNull { p -> marks[p.key]?.takeIf { onPage(it, now) }?.let { p to it } }
             .sortedWith(compareBy({ !it.second.pinned }, { -it.second.last }))
@@ -307,9 +366,9 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
         }
     }
 
-    BackHandler(enabled = line.isNotEmpty() || open != null || showing.isNotEmpty()) {
+    BackHandler(enabled = anything || open != null || showing.isNotEmpty()) {
         when {
-            line.isNotEmpty() -> line = ""
+            anything -> lineState.value = ""
             writing -> writing = false
             showing.isNotEmpty() -> showing = ""
             else -> open = null
@@ -322,7 +381,7 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
             Text("People", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             if (allowed) ActionText("?", pal.muted) {
-                line = ""
+                lineState.value = ""
                 say = null
                 showing = if (showing == "help") "" else "help"
             }
@@ -335,65 +394,23 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
             return@Column
         }
 
-        Box(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-            val big = MaterialTheme.typography.titleLarge
-            if (line.isEmpty()) Text("find anyone", style = big, fontStyle = FontStyle.Italic, color = pal.muted)
-            BasicTextField(
-                value = line,
-                onValueChange = {
-                    line = it
-                    say = null
-                },
-                singleLine = true,
-                textStyle = big.copy(color = pal.ink),
-                cursorBrush = SolidColor(pal.accent),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go
-                ),
-                keyboardActions = KeyboardActions(onGo = {
-                    val a = answer.acts.firstOrNull()
-                    val h = answer.hits.firstOrNull()
-                    if (a != null) run(a) else if (h != null) {
-                        use(h.person)
-                        show(h.person)
-                    }
-                }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        LineField(lineState, here, onType = { say = null }) {
+            // Worked out afresh, in case the answer on screen is a letter behind.
+            val latest = finder.answer(lineState.value)
+            val a = latest.acts.firstOrNull()
+            val h = latest.hits.firstOrNull()
+            if (a != null) run(a) else if (h != null) pick(h)
         }
         Hairline()
         (say ?: problem)?.let { Hint(it, pal.accent) }
 
-        if (line.isNotBlank()) {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(answer.acts) { a ->
-                    Column(Modifier.fillMaxWidth().clickable { run(a) }) {
-                        Text(
-                            a.describe,
-                            style = MaterialTheme.typography.titleMedium.copy(textDecoration = TextDecoration.Underline),
-                            color = if (a === answer.acts.first()) pal.accent else pal.ink,
-                            modifier = Modifier.padding(vertical = 12.dp),
-                        )
-                        Hairline()
-                    }
-                }
-                item { answer.say?.let { Hint(it) } }
-                items(answer.hits.take(40)) { h ->
-                    NameRow(h.person.name, pal.ink, h.why ?: h.person.best(Kind.WORK)?.value ?: "") {
-                        use(h.person)
-                        show(h.person)
-                    }
-                }
-                item {
-                    when {
-                        people == null -> Hint("Reading your contacts…")
-                        answer.hits.size > 40 -> Hint("and ${answer.hits.size - 40} more, type a little more")
-                        answer.hits.isEmpty() && answer.acts.isEmpty() -> Hint("Nobody by that name, or with that in their details.")
-                    }
-                }
-            }
+        if (typing) {
+            Results(answer, people == null, Modifier.weight(1f), onRun = { run(it) }, onPick = { pick(it) })
         } else if (showing == "help") {
-            Help(Modifier.weight(1f))
+            Help(Modifier.weight(1f)) { start ->
+                lineState.value = start
+                here.requestFocus()
+            }
         } else if (showing == "sources") {
             SourcesPage(everyone, Modifier.weight(1f))
         } else {
@@ -408,24 +425,14 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
                         if (open == p.key) {
                             PersonCard(
                                 p, m, writing,
-                                onReach = { verb, to -> reach(verb, p, to, "") },
-                                onOpen = { uri ->
-                                    use(p)
-                                    start(Intent(Intent.ACTION_VIEW, uri))
-                                },
+                                onReach = { verb, to -> reach(Act(verb, p, to)) },
                                 onPin = { change(p) { it.copy(pinned = !it.pinned, last = System.currentTimeMillis()) } },
                                 onWrite = { writing = it },
                                 onNote = { t ->
                                     change(p) { it.copy(note = t.trim()) }
                                     writing = false
                                 },
-                                onEdit = {
-                                    start(
-                                        Intent(Intent.ACTION_EDIT)
-                                            .setDataAndType(People.uri(p), ContactsContract.Contacts.CONTENT_ITEM_TYPE)
-                                            .putExtra("finishActivityOnSaveCompleted", true)
-                                    )
-                                },
+                                onEdit = { start(editor(p)) },
                                 onOff = {
                                     change(p) { it.copy(last = 0L, pinned = false) }
                                     open = null
@@ -451,7 +458,7 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
         val foot = when {
             people == null -> if (problem == null) "reading your contacts…" else ""
             showing == "sources" -> "back to the page"
-            else -> "${everyone.size - onIt.size} more out of sight, from ${sources(everyone).size.let { if (it == 1) "1 source" else "$it sources" }}"
+            else -> "${everyone.size - onIt.size} more out of sight, from ${if (from == 1) "1 source" else "$from sources"}"
         }
         Text(
             foot,
@@ -459,12 +466,72 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
             fontStyle = FontStyle.Italic,
             color = pal.muted,
             modifier = Modifier.fillMaxWidth().clickable(enabled = people != null) {
-                line = ""
+                lineState.value = ""
                 say = null
                 focus.clearFocus()
                 showing = if (showing == "sources") "" else "sources"
             }.padding(vertical = 14.dp),
         )
+    }
+}
+
+/** The line you type on. It alone redraws as you type. Its cursor is kept at the end when something else fills it in. */
+@Composable
+fun LineField(line: MutableState<String>, here: FocusRequester, onType: () -> Unit, onGo: () -> Unit) {
+    val pal = LocalPal.current
+    val big = MaterialTheme.typography.titleLarge
+    var field by remember { mutableStateOf(TextFieldValue(line.value)) }
+    if (field.text != line.value) field = TextFieldValue(line.value, TextRange(line.value.length))
+    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        if (line.value.isEmpty()) Text("find anyone", style = big, fontStyle = FontStyle.Italic, color = pal.muted)
+        BasicTextField(
+            value = field,
+            onValueChange = {
+                val typed = it.text != field.text
+                field = it
+                line.value = it.text
+                if (typed) onType()
+            },
+            singleLine = true,
+            textStyle = big.copy(color = pal.ink),
+            cursorBrush = SolidColor(pal.accent),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go
+            ),
+            keyboardActions = KeyboardActions(onGo = { onGo() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(here),
+        )
+    }
+}
+
+/** What the typed line comes to: things to do first, then people. */
+@Composable
+fun Results(answer: State<Answer>, reading: Boolean, modifier: Modifier, onRun: (Act) -> Unit, onPick: (Hit) -> Unit) {
+    val pal = LocalPal.current
+    val now = answer.value
+    LazyColumn(modifier.fillMaxWidth()) {
+        itemsIndexed(now.acts) { i, a ->
+            Column(Modifier.fillMaxWidth().clickable { onRun(a) }) {
+                Text(
+                    a.describe,
+                    style = MaterialTheme.typography.titleMedium.copy(textDecoration = TextDecoration.Underline),
+                    color = if (i == 0) pal.accent else pal.ink,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+                Hairline()
+            }
+        }
+        if (now.say != null) item { Hint(now.say) }
+        items(now.hits.take(40)) { h ->
+            NameRow(h.person.name, pal.ink, h.why ?: h.person.best(Kind.WORK)?.value ?: "") { onPick(h) }
+        }
+        item {
+            when {
+                reading -> Hint("Reading your contacts…")
+                now.hits.size > 40 -> Hint("and ${now.hits.size - 40} more")
+                now.hits.isEmpty() && now.acts.isEmpty() && now.say == null && !now.blank -> Hint("Nobody by that name, or with that in their details.")
+            }
+        }
     }
 }
 
@@ -516,7 +583,7 @@ fun NameRow(name: String, ink: Color, aside: String, onClick: () -> Unit) {
 @Composable
 fun PersonCard(
     p: Person, m: Mark, writing: Boolean,
-    onReach: (Verb, String) -> Unit, onOpen: (Uri) -> Unit, onPin: () -> Unit,
+    onReach: (Verb, String) -> Unit, onPin: () -> Unit,
     onWrite: (Boolean) -> Unit, onNote: (String) -> Unit, onEdit: () -> Unit, onOff: () -> Unit,
 ) {
     val pal = LocalPal.current
@@ -530,12 +597,8 @@ fun PersonCard(
                         ActionText("text", pal.accent) { onReach(Verb.TEXT, f.value) }
                     }
                     Kind.EMAIL -> ActionText("mail", pal.accent) { onReach(Verb.MAIL, f.value) }
-                    Kind.ADDRESS -> ActionText("map", pal.accent) {
-                        onOpen(Uri.parse("geo:0,0?q=" + Uri.encode(f.value.replace('\n', ' '))))
-                    }
-                    Kind.WEB -> ActionText("open", pal.accent) {
-                        onOpen(Uri.parse(if (f.value.contains("://")) f.value else "https://${f.value}"))
-                    }
+                    Kind.ADDRESS -> ActionText("map", pal.accent) { onReach(Verb.MAP, f.value) }
+                    Kind.WEB -> ActionText("open", pal.accent) { onReach(Verb.WEB, f.value) }
                     else -> {}
                 }
             }
@@ -635,28 +698,52 @@ fun SourcesPage(people: List<Person>, modifier: Modifier) {
     }
 }
 
+/** An example to show, what it does, and what tapping it types. */
+private class Tip(val example: String, val does: String, val types: String)
+
 private val HELP = listOf(
-    "dana" to "find by name",
-    "plumber" to "or by anything in their details or your notes",
-    "555 0142" to "or by part of a number",
-    "call dana" to "the phone app, number ready",
-    "text dana running late" to "a text, ready to send",
-    "mail dana lunch friday" to "an email with that subject",
-    "dana: likes walnuts" to "a note, kept in this app",
+    "Find" to listOf(
+        Tip("dana", "by name, or plumber, or 555 0142: anything in their details or your notes", ""),
+        Tip("birthdays", "whose is next", "birthdays"),
+        Tip("starred", "people starred in Contacts", "starred"),
+        Tip("pinned", "people pinned here", "pinned"),
+        Tip("notes", "people you've kept a note on", "notes"),
+        Tip("from google", "everyone from one account", "from "),
+    ),
+    "Reach" to listOf(
+        Tip("call dana", "the phone app, number ready", "call "),
+        Tip("text dana running late", "a text, ready to send", "text "),
+        Tip("mail dana lunch friday", "an email with that subject", "mail "),
+        Tip("map dana", "where they live or work", "map "),
+        Tip("web dana", "their web page", "web "),
+        Tip("copy dana", "a number, email or address", "copy "),
+        Tip("share dana", "their details as plain text", "share "),
+    ),
+    "Keep" to listOf(
+        Tip("dana: likes walnuts", "a note, kept in this app", ""),
+        Tip("pin dana", "always on the page, unpin to undo", "pin "),
+        Tip("off dana", "off the page, still in your contacts", "off "),
+    ),
+    "Change, in the phone's own Contacts" to listOf(
+        Tip("dana 205 555 0199", "add a number or an email, you press save", ""),
+        Tip("new sam ortiz 205 555 0111 roofer", "a new person, you press save", "new "),
+        Tip("edit dana", "everything else", "edit "),
+    ),
 )
 
+/** Everything you can type. Tap one to start it. */
 @Composable
-fun Help(modifier: Modifier) {
+fun Help(modifier: Modifier, onStart: (String) -> Unit) {
     LazyColumn(modifier.fillMaxWidth()) {
-        item {
-            Text("Things to type", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
-        }
-        items(HELP) { (a, b) ->
-            Column(Modifier.padding(vertical = 5.dp)) {
-                Text(a, style = MaterialTheme.typography.titleMedium)
-                Hint(b)
+        HELP.forEach { (title, tips) ->
+            item { Hint(title, LocalPal.current.accent) }
+            items(tips) { t ->
+                Column(Modifier.fillMaxWidth().clickable(enabled = t.types.isNotEmpty()) { onStart(t.types) }.padding(vertical = 5.dp)) {
+                    Text(t.example, style = MaterialTheme.typography.titleMedium)
+                    Hint(t.does)
+                }
             }
         }
-        item { Hint("The line in red is what Go does. You always press call or send yourself. Hold a number or address to copy it.") }
+        item { Hint("Tap one to start it. The line in red is what Go does. You always press call, send or save yourself. Hold a number or address on a card to copy it.") }
     }
 }

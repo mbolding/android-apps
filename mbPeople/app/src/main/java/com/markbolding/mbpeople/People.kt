@@ -18,7 +18,7 @@ object People {
     fun allowed(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
-    private class Row(val kind: Kind, val value: String, val label: String, val source: String, val primary: Boolean)
+    private class Row(val kind: Kind, val value: String, val label: String, val source: String, val primary: Boolean, val day: String?)
 
     /** Everyone with a name or a detail. Slow enough to keep off the main thread. */
     fun load(ctx: Context): List<Person> {
@@ -67,7 +67,7 @@ object People {
                 val kind = kinds[c.getString(2)] ?: continue
                 val (value, label) = describe(ctx, kind, c) ?: continue
                 rows.getOrPut(c.getLong(0)) { ArrayList() }
-                    .add(Row(kind, value, label, source(c.getLong(1)), c.getInt(8) != 0))
+                    .add(Row(kind, value, label, source(c.getLong(1)), c.getInt(8) != 0, if (kind == Kind.DATE) monthDay(c.str(3)) else null))
             }
         }
 
@@ -95,7 +95,7 @@ object People {
                 else -> r.value.trim().lowercase()
             }
         }.map { (k, l) ->
-            Fact(k.first, l[0].value, l.firstOrNull { it.label.isNotEmpty() }?.label.orEmpty(), l.map { it.source }.distinct(), l.any { it.primary })
+            Fact(k.first, l[0].value, l.firstOrNull { it.label.isNotEmpty() }?.label.orEmpty(), l.map { it.source }.distinct(), l.any { it.primary }, l[0].day)
         }.sortedBy { it.kind }
 
     /** The value as shown, and its label: mobile, home, birthday. */
@@ -128,6 +128,9 @@ object People {
     } catch (e: Exception) {
         s
     }
+
+    private val DAY_END = Regex("""(\d\d)-(\d\d)$""")
+    private fun monthDay(s: String?): String? = s?.substringBefore('T')?.let { DAY_END.find(it)?.value }
 
     /** "com.google" as a person would say it. */
     private fun accountLabel(ctx: Context, type: String?): String {
