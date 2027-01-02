@@ -23,6 +23,7 @@ Package `com.markbolding.mbpeople`. AGP 9.5.3 / Gradle 9.6.0. Version 0.2, 2027-
 - Words, sort names and digits are worked out once per person (`Person`, `Detail`), when contacts are read.
 - `Finder.answer` runs on a background thread, and a new key drops the search under way. Go works the answer out afresh, so it never acts on a line one letter old.
 - Only `LineField` and `Results` read the line and the answer. Don't read `lineState.value` in `PeopleScreen` itself, or every key redraws the page.
+- Measured on the emulator with 2,000 made-up contacts, typing "text dana running late": the app's own work per frame was about 550 ms in 0.1 and about 10 ms in 0.2. Turning off debugging made no difference. Drawing takes some 65 ms a frame on the emulator for any app, so its "janky" percentage means little there.
 
 ## Changing contacts without permission
 `new`, `edit` and a name followed by a number or email hand the details to the phone's Contacts editor (ACTION_INSERT and ACTION_EDIT with `Intents.Insert` extras). The person presses save there, so the app needs no WRITE_CONTACTS.

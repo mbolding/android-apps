@@ -202,6 +202,11 @@ class Finder(private val people: List<Person>, marks: Map<String, Mark>, private
                 hits = people.filter { !notes[it.key].isNullOrEmpty() }.sortedWith(order).map { Hit(it, notes[it.key]!!.first().text) }
             ).let { if (it.hits.isEmpty()) Answer(say = "No notes yet. Type a name, a colon and a fact.") else it }
         }
+        // c, t and m are short for call, text and mail. "t marsh" may be an initial, so those people are listed too.
+        SHORT[word]?.takeIf { rest.isNotEmpty() }?.let { full ->
+            val a = answer("$full $rest")
+            return a.copy(hits = (a.hits + search(s)).distinctBy { it.person.key })
+        }
         if (rest.isNotEmpty()) when (word) {
             "who", "find" -> return Answer(hits = search(rest))
             "call", "dial" -> return reach(Verb.CALL, Kind.PHONE, people(rest), "")
@@ -217,9 +222,9 @@ class Finder(private val people: List<Person>, marks: Map<String, Mark>, private
             }
             "share" -> return each(people(rest)) { Act(Verb.SHARE, it) }
             "edit" -> return each(people(rest)) { Act(Verb.EDIT, it) }
-            "pin" -> return each(people(rest).filter { marks[it.key]?.pinned != true }) { Act(Verb.PIN, it) }
-            "unpin" -> return each(people(rest).filter { marks[it.key]?.pinned == true }) { Act(Verb.UNPIN, it) }
-            "off" -> return each(people(rest).filter { p -> marks[p.key]?.let { onPage(it, now) } == true }) { Act(Verb.OFF, it) }
+            "pin" -> return eachOf(people(rest), "is already pinned", { marks[it.key]?.pinned != true }) { Act(Verb.PIN, it) }
+            "unpin" -> return eachOf(people(rest), "isn't pinned", { marks[it.key]?.pinned == true }) { Act(Verb.UNPIN, it) }
+            "off" -> return eachOf(people(rest), "isn't on the page", { p -> marks[p.key]?.let { onPage(it, now) } == true }) { Act(Verb.OFF, it) }
             "new", "add" -> newPerson(rest)?.let { return Answer(acts = listOf(it)) }
             "from" -> {
                 val from = people.filter { p -> p.sources.any { it.contains(rest, ignoreCase = true) } }
@@ -257,6 +262,13 @@ class Finder(private val people: List<Person>, marks: Map<String, Mark>, private
 
     private fun each(who: List<Person>, act: (Person) -> Act) = Answer(acts = who.take(MAX_ACTS).map(act))
 
+    /** As [each], for the people it applies to. When it applies to nobody, say why. */
+    private fun eachOf(who: List<Person>, why: String, fits: (Person) -> Boolean, act: (Person) -> Act): Answer {
+        val able = who.filter(fits)
+        if (able.isNotEmpty() || who.isEmpty()) return each(able, act)
+        return Answer(hits = who.take(MAX_ACTS).map { Hit(it, null) }, say = "${who[0].name} $why.")
+    }
+
     private fun listing(who: List<Person>, none: String) =
         if (who.isEmpty()) Answer(say = none) else Answer(hits = who.sortedWith(order).map { Hit(it, null) })
 
@@ -286,6 +298,7 @@ class Finder(private val people: List<Person>, marks: Map<String, Mark>, private
 
     companion object {
         const val MAX_ACTS = 4
+        private val SHORT = mapOf("c" to "call", "t" to "text", "m" to "mail")
         private val COPIED = setOf(Kind.PHONE, Kind.EMAIL, Kind.ADDRESS, Kind.WEB)
 
         /** Days from [today] to the next 05-09. February 29 counts as the 28th in other years. */

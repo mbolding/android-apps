@@ -4,7 +4,7 @@ A contacts page that starts empty. You never tidy the old contacts, you just sto
 
 - **Find anyone** by typing part of a name, or anything in their details: a job, a town, part of a number. Open someone and they stay on the page.
 - **The ink fades** as you stop using someone here, and after six months without use they drop off the page. Pin the ones who should always be there. Calls and texts made in other apps aren't counted.
-- **Type what you want:** `call dana`, `text dana running late`, `mail dana lunch friday`. The line in red says what Go will do. It opens the phone, messages or mail app filled in, and you press call or send.
+- **Type what you want:** `call dana`, `text dana running late`, `mail dana lunch friday`, or `c`, `t` and `m` for short. The line in red says what Go will do. It opens the phone, messages or mail app filled in, and you press call or send.
 - **Lists:** `birthdays` (whose is next), `starred`, `pinned`, `notes`, `from google`.
 - **More to do with someone:** `map dana`, `web dana`, `copy dana`, `share dana`, `pin dana`, `off dana`.
 - **Your own notes:** `dana: likes walnuts` keeps a note, and you can find people by your notes too.

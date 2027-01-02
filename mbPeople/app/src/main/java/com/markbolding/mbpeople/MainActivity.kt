@@ -711,9 +711,9 @@ private val HELP = listOf(
         Tip("from google", "everyone from one account", "from "),
     ),
     "Reach" to listOf(
-        Tip("call dana", "the phone app, number ready", "call "),
-        Tip("text dana running late", "a text, ready to send", "text "),
-        Tip("mail dana lunch friday", "an email with that subject", "mail "),
+        Tip("call dana", "the phone app, number ready, or just c dana", "call "),
+        Tip("text dana running late", "a text, ready to send, or t dana", "text "),
+        Tip("mail dana lunch friday", "an email with that subject, or m dana", "mail "),
         Tip("map dana", "where they live or work", "map "),
         Tip("web dana", "their web page", "web "),
         Tip("copy dana", "a number, email or address", "copy "),
