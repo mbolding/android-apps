@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,13 +50,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -318,6 +323,7 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
             Spacer(Modifier.weight(1f))
             if (allowed) ActionText("?", pal.muted) {
                 line = ""
+                say = null
                 showing = if (showing == "help") "" else "help"
             }
             ActionText(if (themeMode == 1) "○" else if (themeMode == 2) "●" else "◐", pal.muted) { onTheme((themeMode + 1) % 3) }
@@ -454,6 +460,7 @@ fun PeopleScreen(themeMode: Int, resumes: Int, onTheme: (Int) -> Unit) {
             color = pal.muted,
             modifier = Modifier.fillMaxWidth().clickable(enabled = people != null) {
                 line = ""
+                say = null
                 focus.clearFocus()
                 showing = if (showing == "sources") "" else "sources"
             }.padding(vertical = 14.dp),
@@ -505,6 +512,7 @@ fun NameRow(name: String, ink: Color, aside: String, onClick: () -> Unit) {
 }
 
 /** Everything known about someone, each line with the accounts it came from. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PersonCard(
     p: Person, m: Mark, writing: Boolean,
@@ -534,10 +542,15 @@ fun PersonCard(
         }
         if (p.facts.isEmpty()) Hint("Only a name, from ${p.sources.joinToString(" and ")}.")
         if (writing) {
-            var text by remember { mutableStateOf(m.note) }
+            // The cursor starts at the end, ready to add to the note.
+            var text by remember { mutableStateOf(TextFieldValue(m.note, TextRange(m.note.length))) }
             val here = remember { FocusRequester() }
             LaunchedEffect(Unit) { here.requestFocus() }
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            // Keep save and cancel above the keyboard, as it opens and as the note grows.
+            val whole = remember { BringIntoViewRequester() }
+            val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+            LaunchedEffect(keyboard, text.text) { whole.bringIntoView() }
+            Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole).padding(vertical = 8.dp)) {
                 BasicTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -548,7 +561,7 @@ fun PersonCard(
                 )
                 Hairline()
                 Row {
-                    ActionText("save", pal.accent) { onNote(text) }
+                    ActionText("save", pal.accent) { onNote(text.text) }
                     ActionText("cancel", pal.muted) { onWrite(false) }
                 }
             }
